@@ -5,7 +5,7 @@ Context for working on this project.
 ## Project
 
 Open-source replacement firmware, written from scratch, for the **ZHIYU ZPB30A1 60 W
-electronic load**. Status: project skeleton builds (SDCC + Makefile), no drivers yet.
+electronic load**. Status: skeleton, systick and UART2 driver working on the Discovery.
 
 - `README.md`: documents the **stock firmware** behaviour (specs, UI, Fun1/Fun2,
   error codes, shortcomings). It is the functional reference.
@@ -33,7 +33,7 @@ electronic load**. Status: project skeleton builds (SDCC + Makefile), no drivers
 
 - **SDCC + plain Makefile**, no PlatformIO, no Arduino/Sduino, no ST SPL.
   Use direct register access with a project-local register header.
-- Installed: SDCC 4.5.0 (`/usr/bin/sdcc`). Not yet installed: `stm8flash`,
+- Installed: SDCC 4.5.0 (`/usr/bin/sdcc`), `stm8flash` (`/usr/local/bin`). Not yet installed:
   `bear`, `clangd`.
 - Build often. SDCC 4.5 has internal compiler errors on some older STM8 code
   (dev26th's firmware does not build with it), so catch problems early.
@@ -66,9 +66,12 @@ electronic load**. Status: project skeleton builds (SDCC + Makefile), no drivers
 
 ## Next steps
 
-1. Install `stm8flash`, set up the ST-Link V1 udev/usb-storage quirk.
-2. Create the project skeleton (`Makefile`, `src/`, register header) with targets
-   for Discovery and ZPB30A1.
-3. First test on Discovery: clock + systick + LED blink + UART output.
-4. Decide the feature set of the new firmware (which stock functions to keep,
+Done: `stm8flash` installed, project skeleton, and the first Discovery test
+(HSI 16 MHz, TIM4 1 ms systick, LED on PD0, UART2 115200 with interrupt RX),
+all verified on hardware.
+
+1. Decide the feature set of the new firmware (which stock functions to keep,
    which improvements to add).
+2. Further drivers on Discovery: ADC, TIM1 PWM (PC1 is the touch key on the
+   Discovery), TM1650 display, encoder.
+3. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
