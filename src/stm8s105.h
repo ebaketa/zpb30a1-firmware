@@ -68,9 +68,9 @@
 #define FLASH_PUKR   REG8(0x5062)
 #define FLASH_DUKR   REG8(0x5064)
 
-#define FLASH_IAPSR_DUL    (1 << 3)
-#define FLASH_IAPSR_EOP    (1 << 2)
-#define FLASH_IAPSR_PUL    (1 << 1)
+#define FLASH_IAPSR_DUL    (1u << 3)
+#define FLASH_IAPSR_EOP    (1u << 2)
+#define FLASH_IAPSR_PUL    (1u << 1)
 
 /* ---- External interrupt control ----------------------------------------- */
 
@@ -96,30 +96,30 @@
 #define CLK_HSITRIMR  REG8(0x50CC)
 #define CLK_SWIMCCR   REG8(0x50CD)
 
-#define CLK_ICKR_HSIRDY   (1 << 1)
-#define CLK_ICKR_HSIEN    (1 << 0)
-#define CLK_ECKR_HSERDY   (1 << 1)
-#define CLK_ECKR_HSEEN    (1 << 0)
-#define CLK_SWCR_SWIF     (1 << 3)
-#define CLK_SWCR_SWIEN    (1 << 2)
-#define CLK_SWCR_SWEN     (1 << 1)
-#define CLK_SWCR_SWBSY    (1 << 0)
+#define CLK_ICKR_HSIRDY   (1u << 1)
+#define CLK_ICKR_HSIEN    (1u << 0)
+#define CLK_ECKR_HSERDY   (1u << 1)
+#define CLK_ECKR_HSEEN    (1u << 0)
+#define CLK_SWCR_SWIF     (1u << 3)
+#define CLK_SWCR_SWIEN    (1u << 2)
+#define CLK_SWCR_SWEN     (1u << 1)
+#define CLK_SWCR_SWBSY    (1u << 0)
 
 #define CLK_SOURCE_HSI    0xE1
 #define CLK_SOURCE_LSI    0xD2
 #define CLK_SOURCE_HSE    0xB4
 
 /* PCKENR1 bits */
-#define CLK_PCKENR1_TIM1   (1 << 7)
-#define CLK_PCKENR1_TIM3   (1 << 6)
-#define CLK_PCKENR1_TIM2   (1 << 5)
-#define CLK_PCKENR1_TIM4   (1 << 4)
-#define CLK_PCKENR1_UART2  (1 << 3)
-#define CLK_PCKENR1_SPI    (1 << 1)
-#define CLK_PCKENR1_I2C    (1 << 0)
+#define CLK_PCKENR1_TIM1   (1u << 7)
+#define CLK_PCKENR1_TIM3   (1u << 6)
+#define CLK_PCKENR1_TIM2   (1u << 5)
+#define CLK_PCKENR1_TIM4   (1u << 4)
+#define CLK_PCKENR1_UART2  (1u << 3)
+#define CLK_PCKENR1_SPI    (1u << 1)
+#define CLK_PCKENR1_I2C    (1u << 0)
 /* PCKENR2 bits */
-#define CLK_PCKENR2_ADC    (1 << 3)
-#define CLK_PCKENR2_AWU    (1 << 2)
+#define CLK_PCKENR2_ADC    (1u << 3)
+#define CLK_PCKENR2_AWU    (1u << 2)
 
 /* ---- Watchdogs ---------------------------------------------------------- */
 
@@ -153,15 +153,15 @@
 #define UART2_GTR   REG8(0x524A)
 #define UART2_PSCR  REG8(0x524B)
 
-#define UART_SR_TXE    (1 << 7)
-#define UART_SR_TC     (1 << 6)
-#define UART_SR_RXNE   (1 << 5)
-#define UART_SR_OR     (1 << 3)
-#define UART_CR2_TIEN  (1 << 7)
-#define UART_CR2_TCIEN (1 << 6)
-#define UART_CR2_RIEN  (1 << 5)
-#define UART_CR2_TEN   (1 << 3)
-#define UART_CR2_REN   (1 << 2)
+#define UART_SR_TXE    (1u << 7)
+#define UART_SR_TC     (1u << 6)
+#define UART_SR_RXNE   (1u << 5)
+#define UART_SR_OR     (1u << 3)
+#define UART_CR2_TIEN  (1u << 7)
+#define UART_CR2_TCIEN (1u << 6)
+#define UART_CR2_RIEN  (1u << 5)
+#define UART_CR2_TEN   (1u << 3)
+#define UART_CR2_REN   (1u << 2)
 
 /* ---- TIM1 (advanced 16-bit timer) --------------------------------------- */
 
@@ -198,7 +198,7 @@
 #define TIM1_DTR    REG8(0x526E)
 #define TIM1_OISR   REG8(0x526F)
 
-#define TIM1_BKR_MOE   (1 << 7)
+#define TIM1_BKR_MOE   (1u << 7)
 
 /* ---- TIM2 (general purpose 16-bit timer) -------------------------------- */
 
@@ -255,11 +255,11 @@
 #define TIM4_ARR   REG8(0x5346)
 
 /* Common timer bits */
-#define TIM_CR1_ARPE  (1 << 7)
-#define TIM_CR1_CEN   (1 << 0)
-#define TIM_IER_UIE   (1 << 0)
-#define TIM_SR1_UIF   (1 << 0)
-#define TIM_EGR_UG    (1 << 0)
+#define TIM_CR1_ARPE  (1u << 7)
+#define TIM_CR1_CEN   (1u << 0)
+#define TIM_IER_UIE   (1u << 0)
+#define TIM_SR1_UIF   (1u << 0)
+#define TIM_EGR_UG    (1u << 0)
 
 /* ---- ADC1 --------------------------------------------------------------- */
 
@@ -273,12 +273,12 @@
 #define ADC1_TDRH     REG8(0x5406)
 #define ADC1_TDRL     REG8(0x5407)
 
-#define ADC1_CSR_EOC    (1 << 7)
-#define ADC1_CSR_EOCIE  (1 << 5)
-#define ADC1_CR1_CONT   (1 << 1)
-#define ADC1_CR1_ADON   (1 << 0)
-#define ADC1_CR2_ALIGN  (1 << 3)
-#define ADC1_CR2_SCAN   (1 << 1)
+#define ADC1_CSR_EOC    (1u << 7)
+#define ADC1_CSR_EOCIE  (1u << 5)
+#define ADC1_CR1_CONT   (1u << 1)
+#define ADC1_CR1_ADON   (1u << 0)
+#define ADC1_CR2_ALIGN  (1u << 3)
+#define ADC1_CR2_SCAN   (1u << 1)
 
 /* ---- CPU / interrupt controller ----------------------------------------- */
 
