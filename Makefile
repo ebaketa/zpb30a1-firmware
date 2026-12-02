@@ -5,7 +5,10 @@
 #   make size            show flash/RAM usage
 #   make flash           build and flash the ZPB30A1
 #   make flash-disco     build and flash the Discovery
+#   make test            build and run the host tests (gcc)
 #   make clean           remove all build output
+#
+#   DEVICE_SERIAL=001    serial number reported by *IDN? (default 000)
 
 BOARD    ?= zpb30a1
 TARGET   := zpb30a1-fw
@@ -23,6 +26,7 @@ endif
 CC        := sdcc
 STM8FLASH := stm8flash
 PROGRAMMER ?= stlink
+DEVICE_SERIAL ?= 000
 
 SRC_DIR   := src
 BUILD_DIR := build/$(BOARD)
@@ -32,10 +36,11 @@ HDRS := $(wildcard $(SRC_DIR)/*.h)
 RELS := $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.rel,$(SRCS))
 IHX  := $(BUILD_DIR)/$(TARGET).ihx
 
-CFLAGS  := -mstm8 --std-c11 --opt-code-size -D$(BOARD_DEF) -I$(SRC_DIR)
+CFLAGS  := -mstm8 --std-c11 --opt-code-size -D$(BOARD_DEF) -I$(SRC_DIR) \
+           -DDEVICE_SERIAL='"$(DEVICE_SERIAL)"'
 LDFLAGS := -mstm8 --out-fmt-ihx
 
-.PHONY: all size flash flash-disco clean
+.PHONY: all size flash flash-disco test clean
 
 all: $(IHX)
 
@@ -65,6 +70,19 @@ flash: $(IHX)
 
 flash-disco:
 	$(MAKE) BOARD=disco flash
+
+# Hardware-independent modules, tested on the PC with gcc.
+HOST_CC   := gcc
+HOST_SRCS := $(SRC_DIR)/scpi.c $(SRC_DIR)/scpi_status.c $(SRC_DIR)/scpi_common.c
+HOST_TEST := build/host/test_scpi
+
+test: $(HOST_TEST)
+	$(HOST_TEST)
+
+$(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
+	mkdir -p build/host
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined \
+	    -I$(SRC_DIR) -o $@ tests/host/test_scpi.c $(HOST_SRCS)
 
 clean:
 	rm -rf build

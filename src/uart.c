@@ -10,9 +10,13 @@
 #endif
 
 #define RX_MASK    (UART_RX_BUF_SIZE - 1u)
+#define TX_MASK    (UART_TX_BUF_SIZE - 1u)
 
 #if (UART_RX_BUF_SIZE & RX_MASK) != 0 || UART_RX_BUF_SIZE > 128u
 #  error "UART_RX_BUF_SIZE must be a power of two <= 128"
+#endif
+#if (UART_TX_BUF_SIZE & TX_MASK) != 0 || UART_TX_BUF_SIZE > 128u
+#  error "UART_TX_BUF_SIZE must be a power of two <= 128"
 #endif
 
 /*
@@ -23,6 +27,11 @@ static volatile char rx_buf[UART_RX_BUF_SIZE];
 static volatile uint8_t rx_head;
 static volatile uint8_t rx_tail;
 static volatile uint8_t rx_dropped;
+
+/* Main writes tx_head, the TX ISR writes tx_tail. */
+static volatile char tx_buf[UART_TX_BUF_SIZE];
+static volatile uint8_t tx_head;
+static volatile uint8_t tx_tail;
 
 void uart_init(void)
 {
@@ -36,6 +45,8 @@ void uart_init(void)
     rx_head = 0;
     rx_tail = 0;
     rx_dropped = 0;
+    tx_head = 0;
+    tx_tail = 0;
     UART2_CR2 = UART_CR2_TEN | UART_CR2_REN | UART_CR2_RIEN;
 }
 
@@ -74,41 +85,30 @@ uint8_t uart_rx_dropped(void)
     return rx_dropped;
 }
 
+/*
+ * Queue one byte. Waits only while the TX buffer is full, so interrupts must
+ * be enabled before anything is sent.
+ */
 void uart_putc(char c)
 {
-    while (!(UART2_SR & UART_SR_TXE)) {
-        /* wait */
+    uint8_t next = (uint8_t)((tx_head + 1u) & TX_MASK);
+
+    while (next == tx_tail) {
+        /* wait for the ISR to make room */
     }
-    UART2_DR = (uint8_t)c;
+    tx_buf[tx_head] = c;
+    tx_head = next;
+    UART2_CR2 |= UART_CR2_TIEN;
 }
 
-void uart_puts(const char *s)
+void uart2_tx_isr(void) __interrupt(IRQ_UART2_TX)
 {
-    while (*s) {
-        if (*s == '\n') {
-            uart_putc('\r');
-        }
-        uart_putc(*s++);
+    uint8_t tail = tx_tail;
+
+    if (tail == tx_head) {
+        UART2_CR2 &= (uint8_t)~UART_CR2_TIEN;   /* nothing left to send */
+        return;
     }
-}
-
-void uart_put_u32(uint32_t v)
-{
-    char buf[11];
-    uint8_t i = sizeof(buf) - 1;
-
-    buf[i] = '\0';
-    do {
-        buf[--i] = (char)('0' + (uint8_t)(v % 10));
-        v /= 10;
-    } while (v);
-    uart_puts(&buf[i]);
-}
-
-void uart_put_hex8(uint8_t v)
-{
-    static const char hex[] = "0123456789ABCDEF";
-
-    uart_putc(hex[v >> 4]);
-    uart_putc(hex[v & 0x0F]);
+    UART2_DR = (uint8_t)tx_buf[tail];
+    tx_tail = (uint8_t)((tail + 1u) & TX_MASK);
 }

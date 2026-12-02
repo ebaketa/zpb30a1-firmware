@@ -35,6 +35,15 @@ stock behaviour is [README.md](../README.md), the pin map is
 
 These are estimates; they are checked with `make size` after each step.
 
+Measured:
+
+| Step | Flash (Discovery build) | Static RAM |
+|---|---|---|
+| Skeleton, systick, UART test (before the SCPI core) | 1031 B | 39 B |
+| SCPI core, common commands, `DIAG:` commands, interrupt-driven UART TX | 7305 B | 303 B |
+
+The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
+
 ### SCPI interface
 
 The interface behaves like the BTDL instruments
@@ -99,8 +108,8 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
 
 ### Phase 1 – drivers on the STM8S-DISCOVERY
 
-1. SCPI core: line input, parser, error queue, common commands, `DIAG:` commands.
-   Measure the size.
+1. **Done:** SCPI core: line input, parser, error queue, common commands,
+   `DIAG:` commands, host tests (`make test`). Verified on the Discovery.
 2. ADC: scan AIN0–AIN3 with averaging.
 3. TIM3 PWM for the fan on PD0 (LD1 on the Discovery, so it is visible).
 4. TIM1 PWM for the current set point on PC1 (touch key on the Discovery; check
