@@ -6,6 +6,7 @@
  */
 #include "adc.h"
 #include "board.h"
+#include "fan.h"
 #include "scpi.h"
 #include "systick.h"
 #include "uart.h"
@@ -26,9 +27,7 @@ void scpi_port_putc(char c)
 
 void scpi_device_reset(void)
 {
-#if HAVE_LED
-    LED_ODR &= (uint8_t)~LED_PIN;
-#endif
+    fan_set(0);
 }
 
 /* ---- DIAGnostic --------------------------------------------------------- */
@@ -80,29 +79,23 @@ static void cmd_adc_count_q(const scpi_params_t *p, uint8_t arg)
     scpi_out_int(adc_result_count());
 }
 
-#if HAVE_LED
-static void cmd_led(const scpi_params_t *p, uint8_t arg)
+/* DIAG:FAN <percent>: duty cycle 0..100 % in 0.1 % steps. */
+static void cmd_fan(const scpi_params_t *p, uint8_t arg)
 {
-    uint8_t on;
+    int32_t v;
 
     (void)arg;
-    if (!scpi_param_bool(&p->p[0], &on)) {
-        return;
-    }
-    if (on) {
-        LED_ODR |= LED_PIN;
-    } else {
-        LED_ODR &= (uint8_t)~LED_PIN;
+    if (scpi_param_number(&p->p[0], 1, 0, FAN_DUTY_MAX, &v)) {
+        fan_set((uint16_t)v);
     }
 }
 
-static void cmd_led_q(const scpi_params_t *p, uint8_t arg)
+static void cmd_fan_q(const scpi_params_t *p, uint8_t arg)
 {
     (void)p;
     (void)arg;
-    scpi_out_int((LED_ODR & LED_PIN) ? 1 : 0);
+    scpi_out_fixed(fan_get(), 1);
 }
-#endif
 
 const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
@@ -111,10 +104,8 @@ const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:ADC[:RAW]?",         cmd_adc_q,         0, 0, 0 },
     { "DIAGnostic:ADC:PIN?",           cmd_adc_q,         0, 0, 1 },
     { "DIAGnostic:ADC:COUNt?",         cmd_adc_count_q,   0, 0, 0 },
-#if HAVE_LED
-    { "DIAGnostic:LED",                cmd_led,           1, 1, 0 },
-    { "DIAGnostic:LED?",               cmd_led_q,         0, 0, 0 },
-#endif
+    { "DIAGnostic:FAN",                cmd_fan,           1, 1, 0 },
+    { "DIAGnostic:FAN?",               cmd_fan_q,         0, 0, 0 },
 };
 
 const uint8_t scpi_device_command_count =

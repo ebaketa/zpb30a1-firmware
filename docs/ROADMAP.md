@@ -42,6 +42,7 @@ Measured:
 | Skeleton, systick, UART test (before the SCPI core) | 1031 B | 39 B |
 | SCPI core, common commands, `DIAG:` commands, interrupt-driven UART TX | 7305 B | 303 B |
 | ADC driver (AIN0–AIN3, scan mode, 64× averaging) | 7755 B | 322 B |
+| Fan PWM (TIM3_CH2, 25 kHz), `DIAG:LED` removed | 7863 B | 324 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -117,7 +118,8 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    `DIAG:` commands, host tests (`make test`). Verified on the Discovery.
 2. **Done:** ADC: scan AIN0–AIN3 with 64× averaging, about 190 results per
    second, `DIAG:ADC` commands. Verified on the Discovery (0 V and 5 V).
-3. TIM3 PWM for the fan on PD0 (LD1 on the Discovery, so it is visible).
+3. **Done:** TIM3 PWM for the fan on PD0 at 25 kHz, 0.1 % steps, `DIAG:FAN`.
+   Verified on the Discovery with LD1 (active low there, so inverted).
 4. TIM1 PWM for the current set point on PC1 (touch key on the Discovery; check
    UM0817 before wiring, measure with a meter).
 5. BEEP on PD4 (needs option byte AFR7 = 1; the only option byte change).

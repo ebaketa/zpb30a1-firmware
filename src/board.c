@@ -19,10 +19,10 @@ void board_init_safe(void)
 
     /* PD7 is left as a floating input (reset state) until verified. */
 
-#if HAVE_LED
-    LED_CR1 |= LED_PIN;
-    LED_DDR |= LED_PIN;
-#endif
+    /* PD0: push-pull output, low = fan off, until TIM3 takes over. */
+    PD_ODR &= (uint8_t)~FAN_PIN;
+    PD_CR1 |= FAN_PIN;
+    PD_DDR |= FAN_PIN;
 }
 
 /*
