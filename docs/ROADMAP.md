@@ -43,6 +43,7 @@ Measured:
 | SCPI core, common commands, `DIAG:` commands, interrupt-driven UART TX | 7305 B | 303 B |
 | ADC driver (AIN0–AIN3, scan mode, 64× averaging) | 7755 B | 322 B |
 | Fan PWM (TIM3_CH2, 25 kHz), `DIAG:LED` removed | 7863 B | 324 B |
+| Load set-point PWM (TIM1_CH1, 12 bit, 3.9 kHz), `DIAG:LOAD` | 8443 B | 326 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -120,8 +121,10 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    second, `DIAG:ADC` commands. Verified on the Discovery (0 V and 5 V).
 3. **Done:** TIM3 PWM for the fan on PD0 at 25 kHz, 0.1 % steps, `DIAG:FAN`.
    Verified on the Discovery with LD1 (active low there, so inverted).
-4. TIM1 PWM for the current set point on PC1 (touch key on the Discovery; check
-   UM0817 before wiring, measure with a meter).
+4. **Done:** TIM1 PWM for the current set point on PC1, 12 bit at 3.9 kHz,
+   load enable on PE5, `DIAG:LOAD` commands. On the Discovery PC1 is not
+   routed to CN2 (touch key, SB3/SB4), so the duty cycle was checked with
+   `DIAG:LOAD:PWM:MEASure?`. Resolution to be reviewed after R27 is measured.
 5. BEEP on PD4 (needs option byte AFR7 = 1; the only option byte change).
 6. EEPROM: settings and calibration storage.
 7. Buttons and encoder (GPIO, EXTI, debounce).

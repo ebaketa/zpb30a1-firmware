@@ -44,6 +44,9 @@ electronic load**. Status: skeleton, systick and UART2 driver working on the Dis
   `bear`, `clangd`.
 - Build often. SDCC 4.5 has internal compiler errors on some older STM8 code
   (dev26th's firmware does not build with it), so catch problems early.
+- SDCC narrows a cast before evaluating the expression inside it:
+  `(uint8_t)((1u << 12) - 1u)` gives warning 116 ("left shifting more than
+  size of object"). Use plain constants instead of shifts in such expressions.
 - Makefile: `BOARD=zpb30a1|zpb30a1_s005|disco` selects board and MCU; targets
   `all`, `all-boards`, `size`, `flash`, `flash-disco`, `test` (host tests with
   gcc), `clean`. Optimise for size (`--opt-code-size`).

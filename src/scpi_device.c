@@ -7,6 +7,7 @@
 #include "adc.h"
 #include "board.h"
 #include "fan.h"
+#include "load.h"
 #include "scpi.h"
 #include "systick.h"
 #include "uart.h"
@@ -27,6 +28,7 @@ void scpi_port_putc(char c)
 
 void scpi_device_reset(void)
 {
+    load_disable();
     fan_set(0);
 }
 
@@ -97,6 +99,51 @@ static void cmd_fan_q(const scpi_params_t *p, uint8_t arg)
     scpi_out_fixed(fan_get(), 1);
 }
 
+/*
+ * DIAG:LOAD:PWM <raw>    set point as raw PWM value 0..LOAD_PWM_TOP
+ * DIAG:LOAD:PWM:MEAS?    duty cycle measured on PC1, percent
+ * DIAG:LOAD[:STATe] ON|OFF, DIAG:LOAD:REGulation?
+ * Bring-up only: no limits and no protections yet.
+ */
+static void cmd_load_pwm(const scpi_params_t *p, uint8_t arg)
+{
+    int32_t v;
+
+    (void)arg;
+    if (scpi_param_number(&p->p[0], 0, 0, LOAD_PWM_TOP, &v)) {
+        load_set_pwm((uint16_t)v);
+    }
+}
+
+static void cmd_load_q(const scpi_params_t *p, uint8_t what)
+{
+    (void)p;
+    if (what == 0) {
+        scpi_out_int(load_get_pwm());
+    } else if (what == 1) {
+        scpi_out_fixed(load_measure_pwm_permille(), 1);
+    } else if (what == 2) {
+        scpi_out_int(load_is_enabled());
+    } else {
+        scpi_out_int(load_in_regulation());
+    }
+}
+
+static void cmd_load_state(const scpi_params_t *p, uint8_t arg)
+{
+    uint8_t on;
+
+    (void)arg;
+    if (!scpi_param_bool(&p->p[0], &on)) {
+        return;
+    }
+    if (on) {
+        load_enable();
+    } else {
+        load_disable();
+    }
+}
+
 const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
@@ -106,6 +153,12 @@ const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:ADC:COUNt?",         cmd_adc_count_q,   0, 0, 0 },
     { "DIAGnostic:FAN",                cmd_fan,           1, 1, 0 },
     { "DIAGnostic:FAN?",               cmd_fan_q,         0, 0, 0 },
+    { "DIAGnostic:LOAD:PWM",           cmd_load_pwm,      1, 1, 0 },
+    { "DIAGnostic:LOAD:PWM?",          cmd_load_q,        0, 0, 0 },
+    { "DIAGnostic:LOAD:PWM:MEASure?",  cmd_load_q,        0, 0, 1 },
+    { "DIAGnostic:LOAD[:STATe]",       cmd_load_state,    1, 1, 0 },
+    { "DIAGnostic:LOAD[:STATe]?",      cmd_load_q,        0, 0, 2 },
+    { "DIAGnostic:LOAD:REGulation?",   cmd_load_q,        0, 0, 3 },
 };
 
 const uint8_t scpi_device_command_count =
