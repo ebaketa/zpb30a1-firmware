@@ -19,6 +19,32 @@
 
 #define BIT(n)  (1u << (n))
 
+/* ---- Clock -------------------------------------------------------------- */
+
+/*
+ * F_MASTER is the master clock in Hz. All timer and baud rate settings are
+ * derived from it, so a clock change is made here only.
+ *
+ * The STM8S has no PLL: with HSE, F_MASTER equals the crystal frequency.
+ * - STM8S-DISCOVERY: 8 MHz crystal, not used; HSI 16 MHz instead.
+ * - ZPB30A1: crystal not verified yet (herm's schematic says 10 MHz,
+ *   dev26th assumes 16 MHz), so HSI 16 MHz for now.
+ */
+#if defined(BOARD_ZPB30A1)
+#  define CLOCK_HSE    0          /* TODO: 1 once the crystal is verified */
+#  define F_MASTER     16000000UL
+#elif defined(BOARD_DISCO)
+#  define CLOCK_HSE    0
+#  define F_MASTER     16000000UL
+#endif
+
+#if !CLOCK_HSE && F_MASTER != 16000000UL
+#  error "HSI with CKDIVR = 0 gives F_MASTER = 16 MHz"
+#endif
+#if CLOCK_HSE
+#  error "HSE start-up is not implemented yet"
+#endif
+
 /* ---- Load control (see PINOUT.md) --------------------------------------- */
 
 /* PE5: load enable, active low. High = load off. */

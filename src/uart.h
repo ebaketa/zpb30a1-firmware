@@ -5,7 +5,7 @@
 #include "stm8s105.h"
 
 /*
- * UART2 on PD5 (TX) / PD6 (RX), 115200 8N1, fMASTER = 16 MHz.
+ * UART2 on PD5 (TX) / PD6 (RX), 115200 8N1, baud rate derived from F_MASTER.
  * TX is polled; RX is interrupt driven into a ring buffer.
  */
 #define UART_RX_BUF_SIZE  32u   /* must be a power of two, <= 128 */

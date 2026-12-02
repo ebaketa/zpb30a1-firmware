@@ -26,8 +26,8 @@ void board_init_safe(void)
 }
 
 /*
- * System clock: HSI 16 MHz, no prescaler.
- * TODO: switch to HSE once the crystal frequency is confirmed.
+ * System clock: HSI 16 MHz, no prescaler (F_MASTER in board.h).
+ * TODO: switch to HSE once the ZPB30A1 crystal frequency is confirmed.
  */
 void clock_init(void)
 {

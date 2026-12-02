@@ -25,6 +25,10 @@ electronic load**. Status: skeleton, systick and UART2 driver working on the Dis
   peripherals, and all pins used on the ZPB30A1 also exist on the C6. Use it to
   test drivers before running on the real load. Set its supply jumper to 5 V. Its
   on-board LED and touch key occupy some pins; check UM0817 before wiring.
+  It has an **8 MHz crystal**, which is not used: the STM8S has no PLL, so HSE
+  would limit the CPU to 8 MHz. The Discovery runs on HSI 16 MHz.
+- **Clock configuration:** `F_MASTER` and the clock source are set per board in
+  `src/board.h`; UART and timer settings are derived from it.
 - **Programmer:** the ST-Link (V1) built into the Discovery, using SWIM (PD1,
   NRST, GND, VDD). On Linux, ST-Link V1 needs `options usb-storage quirks=483:3744:i`
   in `/etc/modprobe.d/`.

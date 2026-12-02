@@ -1,8 +1,13 @@
+#include "board.h"
 #include "uart.h"
 
-#define F_MASTER   16000000UL
 #define BAUDRATE   115200UL
-#define UART_DIV   ((F_MASTER + BAUDRATE / 2) / BAUDRATE)   /* 139 -> 0.08 % error */
+#define UART_DIV   ((F_MASTER + BAUDRATE / 2) / BAUDRATE)   /* 16 MHz: 139 -> 0.08 % error */
+
+/* Baud rate error must stay below 2 % (in 1/1000). */
+#if ((F_MASTER / UART_DIV > BAUDRATE) ? (F_MASTER / UART_DIV - BAUDRATE) : (BAUDRATE - F_MASTER / UART_DIV)) * 1000UL / BAUDRATE >= 20
+#  error "Baud rate error too large for this F_MASTER"
+#endif
 
 #define RX_MASK    (UART_RX_BUF_SIZE - 1u)
 
