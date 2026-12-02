@@ -109,7 +109,7 @@ Temperature thresholds used by herm (not stock values): fan low at 40 °C, full 
 External crystal (HSE) on PA1/PA2. Both firmwares switch to HSE at start-up;
 dev26th assumes 16 MHz.
 
-### Programming (ST-Link V2, SWIM)
+### Programming (SWIM, ST-Link V1 on the STM8S-DISCOVERY or any ST-Link V2)
 
 | ST-Link | MCU |
 |---|---|

@@ -3,7 +3,8 @@
 Open-source replacement firmware for the **ZHIYU ZPB30A1 60 W electronic load**
 (often sold simply as "60W electronic load" or "Electronic Load & Battery Tester").
 
-Status: **planning** – no code yet.
+Status: **early development** – project skeleton, TIM4 systick and UART2 driver
+are working on the STM8S-DISCOVERY dev board.
 
 This document first records what the **original (stock) firmware** does, so the
 new firmware can reproduce (and then improve on) its behaviour.
@@ -161,12 +162,16 @@ Output only, no commands are accepted. Sources disagree:
 
 ## Next steps
 
-1. Confirm the schematic (Voltlog and Reinhard Weiß versions; note PB3 → +12 V via 20 kΩ).
-2. Map every MCU pin (load PWM, ADC channels, display, buttons, encoder, buzzer,
-   fan, UART) using existing open firmwares as reference.
-3. Decide which stock functions to keep and which improvements to add
+Done: toolchain (SDCC 4.5, stm8flash, ST-Link V1 on the STM8S-DISCOVERY),
+project skeleton, first pin map (`PINOUT.md`), and a first Discovery test
+(HSI 16 MHz, TIM4 1 ms systick, LED blink, UART2 115200 with interrupt RX).
+
+1. Decide which stock functions to keep and which improvements to add
    (calibration, CR/CP/CV, serial control, safer power-loss behaviour, ...).
-4. Set up the toolchain (SDCC, stm8flash, ST-Link V2) and a minimal blink/display test.
+2. Further drivers on the Discovery: ADC, TIM1 PWM, TM1650 display, encoder.
+3. Verify the open questions in `PINOUT.md` and the schematic (Voltlog and
+   Reinhard Weiß versions; note PB3 → +12 V via 20 kΩ) on the real board.
+4. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
 
 ## References
 
@@ -177,3 +182,5 @@ Output only, no commands are accepted. Sources disagree:
 - Stock serial protocol (v3.4): https://github.com/awto-au/zpb30a1
 - Voltlog schematic of the analog part: http://www.voltlog.com/pub/dummy-load-sch.pdf
 - Open firmwares: https://github.com/herm/ZPB30A1_Firmware, https://github.com/dev26th/electronic_load
+- STM8S-DISCOVERY user manual (dev board): UM0817,
+  https://www.st.com/resource/en/user_manual/um0817-stm8sdiscovery-stmicroelectronics.pdf
