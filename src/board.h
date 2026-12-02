@@ -65,6 +65,11 @@
 #  error "HSE start-up is not implemented yet"
 #endif
 
+/* ---- Analog ------------------------------------------------------------- */
+
+/* ADC reference: VDDA = 5 V on both boards (Discovery jumper set to 5 V). */
+#define VDDA_MV  5000u
+
 /* ---- Load control (see PINOUT.md) --------------------------------------- */
 
 /* PE5: load enable, active low. High = load off. */

@@ -273,8 +273,14 @@
 #define ADC1_TDRH     REG8(0x5406)
 #define ADC1_TDRL     REG8(0x5407)
 
+/* Data buffer register x: high byte at base + 2x, low byte at base + 2x + 1. */
+#define ADC1_DBRH(x)  REG8(ADC1_DB_BASE + 2u * (x))
+#define ADC1_DBRL(x)  REG8(ADC1_DB_BASE + 2u * (x) + 1u)
+
 #define ADC1_CSR_EOC    (1u << 7)
 #define ADC1_CSR_EOCIE  (1u << 5)
+#define ADC1_CR1_SPSEL_DIV8   (4u << 4)    /* fADC = fMASTER / 8 */
+#define ADC1_CR1_SPSEL_DIV18  (7u << 4)    /* fADC = fMASTER / 18 */
 #define ADC1_CR1_CONT   (1u << 1)
 #define ADC1_CR1_ADON   (1u << 0)
 #define ADC1_CR2_ALIGN  (1u << 3)

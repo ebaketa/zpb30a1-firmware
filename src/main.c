@@ -1,3 +1,4 @@
+#include "adc.h"     /* ISR prototypes must be visible here for the vector table */
 #include "board.h"
 #include "scpi.h"
 #include "systick.h"   /* ISR prototypes must be visible here for the vector table */
@@ -15,6 +16,7 @@ void main(void)
 
     systick_init();
     uart_init();
+    adc_init();
     scpi_init();
     enable_interrupts();
 

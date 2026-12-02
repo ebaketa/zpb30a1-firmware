@@ -4,6 +4,7 @@
  * DIAGnostic commands are for driver bring-up and testing; they are not part
  * of the user-facing command set.
  */
+#include "adc.h"
 #include "board.h"
 #include "scpi.h"
 #include "systick.h"
@@ -53,6 +54,32 @@ static void cmd_rx_dropped_q(const scpi_params_t *p, uint8_t arg)
     scpi_out_int(uart_rx_dropped());
 }
 
+/* DIAG:ADC? raw results (0..65472); DIAG:ADC:PIN? volts at the MCU pins. */
+static void cmd_adc_q(const scpi_params_t *p, uint8_t in_volts)
+{
+    uint8_t ch;
+
+    (void)p;
+    for (ch = 0; ch < ADC_CHANNELS; ch++) {
+        uint16_t raw = adc_read(ch);
+        if (ch) {
+            scpi_out_char(',');
+        }
+        if (in_volts) {
+            scpi_out_fixed((int32_t)(((uint32_t)raw * VDDA_MV) >> 16), 3);
+        } else {
+            scpi_out_int(raw);
+        }
+    }
+}
+
+static void cmd_adc_count_q(const scpi_params_t *p, uint8_t arg)
+{
+    (void)p;
+    (void)arg;
+    scpi_out_int(adc_result_count());
+}
+
 #if HAVE_LED
 static void cmd_led(const scpi_params_t *p, uint8_t arg)
 {
@@ -81,6 +108,9 @@ const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
     { "DIAGnostic:UART:DROPped?",      cmd_rx_dropped_q,  0, 0, 0 },
+    { "DIAGnostic:ADC[:RAW]?",         cmd_adc_q,         0, 0, 0 },
+    { "DIAGnostic:ADC:PIN?",           cmd_adc_q,         0, 0, 1 },
+    { "DIAGnostic:ADC:COUNt?",         cmd_adc_count_q,   0, 0, 0 },
 #if HAVE_LED
     { "DIAGnostic:LED",                cmd_led,           1, 1, 0 },
     { "DIAGnostic:LED?",               cmd_led_q,         0, 0, 0 },
