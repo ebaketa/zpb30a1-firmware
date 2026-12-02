@@ -75,28 +75,3 @@ uint8_t load_in_regulation(void)
     return (PC_IDR & LOAD_REG_PIN) ? 1 : 0;
 }
 
-/*
- * Estimate the PWM duty cycle on PC1 by sampling the pin input register at
- * pseudo-random intervals, so the samples do not lock to the PWM period.
- * Diagnostic only: takes about 50 ms. Returns 0..1000 (0.1 %).
- */
-uint16_t load_measure_pwm_permille(void)
-{
-    uint16_t lfsr = 0xACE1u;
-    uint16_t high = 0;
-    uint16_t n;
-
-    for (n = 0; n < LOAD_SAMPLES; n++) {
-        volatile uint8_t d = (uint8_t)(lfsr & 0x1Fu);
-
-        while (d--) {
-            /* random delay */
-        }
-        if (PC_IDR & LOAD_PWM_PIN) {
-            high++;
-        }
-        /* 16-bit Galois LFSR, taps 16 14 13 11 */
-        lfsr = (uint16_t)((lfsr >> 1) ^ ((lfsr & 1u) ? 0xB400u : 0u));
-    }
-    return (uint16_t)(((uint32_t)high * 1000u + LOAD_SAMPLES / 2u) / LOAD_SAMPLES);
-}

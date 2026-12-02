@@ -5,6 +5,7 @@
  * of the user-facing command set.
  */
 #include "adc.h"
+#include "beep.h"
 #include "board.h"
 #include "fan.h"
 #include "load.h"
@@ -30,9 +31,38 @@ void scpi_device_reset(void)
 {
     load_disable();
     fan_set(0);
+    beep_stop();
 }
 
 /* ---- DIAGnostic --------------------------------------------------------- */
+
+#define DUTY_SAMPLES  10000u
+
+/*
+ * Estimate the duty cycle of a pin by sampling its input register at
+ * pseudo-random intervals, so the samples do not lock to the signal period.
+ * Takes about 50 ms. Returns 0..1000 (0.1 %).
+ */
+static uint16_t sample_duty(volatile uint8_t *idr, uint8_t mask)
+{
+    uint16_t lfsr = 0xACE1u;
+    uint16_t high = 0;
+    uint16_t n;
+
+    for (n = 0; n < DUTY_SAMPLES; n++) {
+        volatile uint8_t d = (uint8_t)(lfsr & 0x1Fu);
+
+        while (d--) {
+            /* random delay */
+        }
+        if (*idr & mask) {
+            high++;
+        }
+        /* 16-bit Galois LFSR, taps 16 14 13 11 */
+        lfsr = (uint16_t)((lfsr >> 1) ^ ((lfsr & 1u) ? 0xB400u : 0u));
+    }
+    return (uint16_t)(((uint32_t)high * 1000u + DUTY_SAMPLES / 2u) / DUTY_SAMPLES);
+}
 
 static void cmd_uptime_q(const scpi_params_t *p, uint8_t arg)
 {
@@ -121,7 +151,7 @@ static void cmd_load_q(const scpi_params_t *p, uint8_t what)
     if (what == 0) {
         scpi_out_int(load_get_pwm());
     } else if (what == 1) {
-        scpi_out_fixed(load_measure_pwm_permille(), 1);
+        scpi_out_fixed(sample_duty(&PC_IDR, LOAD_PWM_PIN), 1);
     } else if (what == 2) {
         scpi_out_int(load_is_enabled());
     } else {
@@ -144,6 +174,38 @@ static void cmd_load_state(const scpi_params_t *p, uint8_t arg)
     }
 }
 
+/*
+ * DIAG:BEEP [<Hz>[,<ms>]]   tone, default BEEP_DEFAULT_HZ for 200 ms;
+ *                           0 ms keeps it on until DIAG:BEEP:STOP
+ * DIAG:BEEP?, DIAG:BEEP:STOP, DIAG:BEEP:MEASure? (duty on PD4, percent)
+ */
+static void cmd_beep(const scpi_params_t *p, uint8_t arg)
+{
+    int32_t hz = BEEP_DEFAULT_HZ;
+    int32_t ms = 200;
+
+    (void)arg;
+    if (p->count > 0 && !scpi_param_number(&p->p[0], 0, BEEP_HZ_MIN, BEEP_HZ_MAX, &hz)) {
+        return;
+    }
+    if (p->count > 1 && !scpi_param_number(&p->p[1], 0, 0, 60000, &ms)) {
+        return;
+    }
+    beep_start((uint16_t)hz, (uint16_t)ms);
+}
+
+static void cmd_beep_misc(const scpi_params_t *p, uint8_t what)
+{
+    (void)p;
+    if (what == 0) {
+        beep_stop();
+    } else if (what == 1) {
+        scpi_out_int(beep_active());
+    } else {
+        scpi_out_fixed(sample_duty(&PD_IDR, BIT(4)), 1);
+    }
+}
+
 const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
@@ -159,6 +221,10 @@ const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:LOAD[:STATe]",       cmd_load_state,    1, 1, 0 },
     { "DIAGnostic:LOAD[:STATe]?",      cmd_load_q,        0, 0, 2 },
     { "DIAGnostic:LOAD:REGulation?",   cmd_load_q,        0, 0, 3 },
+    { "DIAGnostic:BEEP",               cmd_beep,          0, 2, 0 },
+    { "DIAGnostic:BEEP:STOP",          cmd_beep_misc,     0, 0, 0 },
+    { "DIAGnostic:BEEP?",              cmd_beep_misc,     0, 0, 1 },
+    { "DIAGnostic:BEEP:MEASure?",      cmd_beep_misc,     0, 0, 2 },
 };
 
 const uint8_t scpi_device_command_count =

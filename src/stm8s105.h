@@ -262,6 +262,7 @@
 #define TIM_EGR_UG    (1u << 0)
 /* Output compare mode in CCMRx (bits 6:4) and preload enable (bit 3). */
 #define TIM_CCMR_OCM_PWM1  (6u << 4)
+#define TIM_CCMR_OCM_LOW   (4u << 4)    /* force inactive level */
 #define TIM_CCMR_OCPE      (1u << 3)
 /* TIM2/TIM3 CCER1: channel 1 in bits 1:0, channel 2 in bits 5:4. */
 #define TIM_CCER1_CC1E     (1u << 0)

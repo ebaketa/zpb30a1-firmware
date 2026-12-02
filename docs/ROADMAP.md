@@ -44,6 +44,7 @@ Measured:
 | ADC driver (AIN0–AIN3, scan mode, 64× averaging) | 7755 B | 322 B |
 | Fan PWM (TIM3_CH2, 25 kHz), `DIAG:LED` removed | 7863 B | 324 B |
 | Load set-point PWM (TIM1_CH1, 12 bit, 3.9 kHz), `DIAG:LOAD` | 8443 B | 326 B |
+| Buzzer (TIM2_CH1, 100 Hz–10 kHz), `DIAG:BEEP` | 8981 B | 334 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -125,7 +126,12 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    load enable on PE5, `DIAG:LOAD` commands. On the Discovery PC1 is not
    routed to CN2 (touch key, SB3/SB4), so the duty cycle was checked with
    `DIAG:LOAD:PWM:MEASure?`. Resolution to be reviewed after R27 is measured.
-5. BEEP on PD4 (needs option byte AFR7 = 1; the only option byte change).
+5. **Done:** buzzer on PD4 with TIM2_CH1 (the pin's default alternate
+   function), so no option byte change is needed. 50 % square wave at
+   100 Hz–10 kHz, non-blocking timed tones, `DIAG:BEEP` commands. Verified
+   on the Discovery with `DIAG:BEEP:MEASure?` (about 50 % at 100 Hz, 2 kHz
+   and 10 kHz, 0 % when stopped). The buzzer's resonant frequency is not
+   known yet; the default is 2 kHz.
 6. EEPROM: settings and calibration storage.
 7. Buttons and encoder (GPIO, EXTI, debounce).
 8. TM1650 display driver (bit-banged).

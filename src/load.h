@@ -40,8 +40,4 @@ uint8_t load_is_enabled(void);
 /* PC2: 1 while the op-amp keeps the set current. */
 uint8_t load_in_regulation(void);
 
-/* Diagnostic: PWM duty cycle measured on the PC1 pin, 0..1000 (0.1 %). */
-#define LOAD_SAMPLES   10000u
-uint16_t load_measure_pwm_permille(void);
-
 #endif /* LOAD_H */

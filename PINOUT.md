@@ -42,7 +42,7 @@ STM8S105 datasheet (DS5855) and must be verified against it and the PCB before u
 | 26 | PD1 | SWIM | i/o | Programming / debug (SWIM) | both |
 | 27 | PD2 | GPIO | out | Header pin **F** (stock firmware: 50 kHz square wave) | herm; dev26th uses it as debug output |
 | 28 | PD3 | GPIO + EXTI | in | "Voltage OK" signal (not used by either firmware) | herm |
-| 29 | PD4 | BEEP (alt. function) | out | Buzzer | both |
+| 29 | PD4 | TIM2_CH1 | out | Buzzer (stock and other firmwares: BEEP, option byte AFR7) | both |
 | 30 | PD5 | UART2_TX | out | Header pin **T** | both |
 | 31 | PD6 | UART2_RX | in | Header pin **R** | both |
 | 32 | PD7 | TLI | ? | See notes, probably header pin **L** | conflicting |
@@ -80,7 +80,7 @@ temperature = (64014 − ADC) / 42 [0.1 °C], V12 = ADC × 15080 / 2¹⁶ [mV].
 | Display SCL | PC5 | Bit-banged, master always drives SCL |
 | Display SDA 1 | PC6 | Lower display (3 digits) |
 | Display SDA 2 | PC7 | Upper display (4 digits) |
-| Buzzer | PD4 | BEEP peripheral; requires option byte AFR7 = 1 (PD4 → BEEP) |
+| Buzzer | PD4 | TIM2_CH1 square wave (default alternate function, no option byte). The BEEP peripheral would need option byte AFR7 = 1 |
 
 The displays are two **TM1650** LED drivers (I²C-like 2-wire protocol, but not real
 I²C). The LEDs V, Ah, Wh, A and Run are driven through the TM1650 segment outputs.

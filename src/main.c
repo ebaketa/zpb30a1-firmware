@@ -1,4 +1,5 @@
 #include "adc.h"     /* ISR prototypes must be visible here for the vector table */
+#include "beep.h"
 #include "board.h"
 #include "fan.h"
 #include "load.h"
@@ -21,6 +22,7 @@ void main(void)
     uart_init();
     adc_init();
     fan_init();
+    beep_init();
     scpi_init();
     enable_interrupts();
 
@@ -31,5 +33,6 @@ void main(void)
             scpi_feed(c);
         }
         scpi_poll(millis());
+        beep_poll(millis());
     }
 }
