@@ -1,0 +1,142 @@
+# Roadmap
+
+Development plan for the replacement firmware. The functional reference for the
+stock behaviour is [README.md](../README.md), the pin map is
+[PINOUT.md](../PINOUT.md).
+
+## Principles
+
+- **Safety first.** The load is off at reset, in every error path and after a
+  power loss (PE5 high, PC1 duty 0). The independent watchdog (IWDG) is enabled
+  from the first build that runs on the ZPB30A1. The load is never switched on
+  before the protections work.
+- **Small steps.** One driver or one feature at a time: build, test on hardware,
+  commit. SDCC 4.5 has internal compiler errors on some code, so problems are
+  caught early.
+- **SCPI from day one.** The UART interface is a compact SCPI core from the start.
+  Driver tests use vendor-specific diagnostic commands (`DIAG:...`), so the test
+  tool becomes the real remote interface.
+- **Hardware-independent logic.** Scaling, Ah/Wh counters, regulation, protections,
+  the SCPI parser and the UI state machine are plain C without register access,
+  so they can also be tested on the PC with gcc.
+- **Integer arithmetic only.** Fixed-point units (mV, mA, mW, mAh, mWh); no float,
+  no float parsing or printing.
+- **Superloop with the 1 ms TIM4 systick.** No RTOS.
+- **Bootstrapped on the STM8S-DISCOVERY.** Drivers run there first; the ZPB30A1
+  is used once the basics are verified.
+
+## Flash budget (STM8S105K6: 32 KB flash, 2 KB RAM)
+
+| Part | Estimate |
+|---|---|
+| Load firmware (drivers, control, protections, display, menu, Fun1/Fun2, calibration) | ~14 KB |
+| SCPI core and command set | ~7 KB (5–8 KB) |
+| Reserve | ~10 KB |
+
+These are estimates; they are checked with `make size` after each step.
+
+### SCPI interface
+
+The interface behaves like the BTDL instruments
+(`~/Projects/PlatformIO/BTDL-firmware`), but it is a new implementation in C.
+The BTDL code cannot be reused directly: it is C++, uses float, and its
+ATmega328P build (`nano_ntc`) already takes 19.1 KB of flash, of which about
+13.5 KB is the SCPI core and about 3.7 KB is float and libc code. SDCC on STM8
+is expected to produce larger code than avr-gcc with LTO.
+
+Kept:
+
+- short and long command forms, several commands per line separated by `;`
+- IEEE 488.2 common commands: `*IDN?`, `*RST`, `*CLS`, `*ESR?`, `*ESE`, `*STB?`,
+  `*SRE`, `*OPC`
+- error queue and `SYST:ERR?` with the same error codes as BTDL
+- status model and response format as in BTDL
+- load commands, for example `INP ON|OFF`, `SOUR:CURR`, `MEAS:VOLT?`,
+  `MEAS:CURR?`, `MEAS:POW?`, battery test with cut-offs and Ah/Wh, calibration,
+  `*SAV` / `*RCL`
+- `DIAG:...` commands for driver tests (e.g. `DIAG:ADC?`, `DIAG:PWM`)
+
+Left out: float, `UNIT`, `FORMat:ELEMents`, `*PSC`, `*TST`, channel lists (the
+load has one channel).
+
+## Phases
+
+### Phase 0 – feature set (decided)
+
+Only the MVP is developed. Later versions are recorded below for reference, but
+they are out of scope until the MVP is finished.
+
+Hardware limits that shape the feature set:
+
+- The analog loop is CC only. The set point comes from PWM through an RC filter,
+  so set point changes take milliseconds.
+- No ADC channel measures the load current (AIN0–AIN3 are temperature, voltage,
+  sense and 12 V). The current is derived from the calibrated set point and the
+  "in regulation" signal on PC2. To be confirmed on the schematic.
+- Limits: 60 W, 30 V, 10 A. 4-wire voltage sensing exists in hardware.
+
+**MVP (in scope):**
+
+- CC mode.
+- Battery capacity test with cut-off on voltage, time, Ah or Wh; Ah, Wh and
+  elapsed time counters.
+- Protections with error codes: over-voltage, over-power (60 W),
+  over-temperature, temperature sensor fault, low 12 V supply.
+- Temperature-controlled fan.
+- Voltage and current calibration, coefficients in EEPROM.
+- SCPI interface with measurements and periodic logging.
+- Stored settings (`*SAV` / `*RCL`) in EEPROM.
+- The load never resumes after a power loss.
+
+**Version 2 (parked):** CR, CP and CV modes (software loops on top of CC);
+Von / Voff with latch; current slew rate (software ramp); battery internal
+resistance (DCIR).
+
+**Version 3 (parked):** list / sequence mode; OCP and OPP tests of a source;
+low-frequency dynamic mode (continuous, pulsed, toggled).
+
+**Not planned:** short-circuit mode (not possible at 10 A / 60 W) and LED mode.
+
+### Phase 1 – drivers on the STM8S-DISCOVERY
+
+1. SCPI core: line input, parser, error queue, common commands, `DIAG:` commands.
+   Measure the size.
+2. ADC: scan AIN0–AIN3 with averaging.
+3. TIM3 PWM for the fan on PD0 (LD1 on the Discovery, so it is visible).
+4. TIM1 PWM for the current set point on PC1 (touch key on the Discovery; check
+   UM0817 before wiring, measure with a meter).
+5. BEEP on PD4 (needs option byte AFR7 = 1; the only option byte change).
+6. EEPROM: settings and calibration storage.
+7. Buttons and encoder (GPIO, EXTI, debounce).
+8. TM1650 display driver (bit-banged).
+
+### Phase 2 – bring-up on the ZPB30A1
+
+1. Answer the open questions in [PINOUT.md](../PINOUT.md): crystal frequency,
+   PD7, pull-ups on the encoder lines, divider ratios, NTC type.
+2. Switch the clock to HSE. First build on the board only measures and displays;
+   the load stays off.
+3. Check the PWM path: measure the op-amp reference voltage with the load off.
+4. First load-on test: current-limited lab supply, low current.
+
+### Phase 3 – load core
+
+1. CC regulation; current derived from the calibrated set point and PC2.
+2. All protections and error codes.
+3. Voltage and current calibration, coefficients stored in EEPROM.
+
+### Phase 4 – user interface and functions
+
+Display, LEDs, menu, Fun1 (electronic load) and Fun2 (battery test with voltage,
+time, Ah and Wh cut-off), buzzer, stored settings, SCPI logging.
+
+### Phase 5 – extensions (parked)
+
+Version 2 and version 3 features from Phase 0. Not started before the MVP is
+finished.
+
+## Open questions
+
+- Is a separate TM1650 module and rotary encoder available for the Discovery?
+  If not, those drivers are tested on the ZPB30A1.
+- Is the STM8S105K6T6C already soldered on the ZPB30A1?

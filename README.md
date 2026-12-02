@@ -166,8 +166,10 @@ Done: toolchain (SDCC 4.5, stm8flash, ST-Link V1 on the STM8S-DISCOVERY),
 project skeleton, first pin map (`PINOUT.md`), and a first Discovery test
 (HSI 16 MHz, TIM4 1 ms systick, LED blink, UART2 115200 with interrupt RX).
 
-1. Decide which stock functions to keep and which improvements to add
-   (calibration, CR/CP/CV, serial control, safer power-loss behaviour, ...).
+The feature set (MVP) and the development phases are in
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
+1. SCPI core on UART2, used as the test interface for the following drivers.
 2. Further drivers on the Discovery: ADC, TIM1 PWM, TM1650 display, encoder.
 3. Verify the open questions in `PINOUT.md` and the schematic (Voltlog and
    Reinhard Weiß versions; note PB3 → +12 V via 20 kΩ) on the real board.
