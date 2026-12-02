@@ -44,6 +44,10 @@ Measured:
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
+EEPROM: settings, calibration and `*SAV` slots must fit **128 B**, so the
+firmware also runs on an STM8S005K6 (`BOARD=zpb30a1_s005`). The STM8S105K6
+has 1 KB.
+
 ### SCPI interface
 
 The interface behaves like the BTDL instruments

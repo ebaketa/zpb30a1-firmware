@@ -18,6 +18,9 @@ electronic load**. Status: skeleton, systick and UART2 driver working on the Dis
 - **MCU:** **STM8S105K6T6C** (LQFP32, 32 KB flash, 2 KB RAM, 1 KB EEPROM). It is
   soldered in place of the stock STM8S005K6T6C, which is read-out protected. Keep the
   original chip, because the stock firmware cannot be backed up.
+  The build also supports a new STM8S005K6 (`BOARD=zpb30a1_s005`, `MCU_STM8S005`):
+  same registers and pinout, but only 128 B EEPROM (`EEPROM_SIZE` in `board.h`)
+  and 100 flash erase cycles. Stored data must fit 128 B.
 - **Supply / logic level:** 5 V (VDD = VDDA = 5 V, ADC reference 5 V).
 - **Clock:** external crystal (HSE) on PA1/PA2. Assumed to be 16 MHz until the
   crystal marking is checked.
@@ -41,8 +44,9 @@ electronic load**. Status: skeleton, systick and UART2 driver working on the Dis
   `bear`, `clangd`.
 - Build often. SDCC 4.5 has internal compiler errors on some older STM8 code
   (dev26th's firmware does not build with it), so catch problems early.
-- Planned Makefile targets: `all`, `size`, `flash` (`-c stlink -p stm8s105k6`),
-  `flash-disco` (`-p stm8s105c6`), `clean`. Optimise for size (`--opt-code-size`).
+- Makefile: `BOARD=zpb30a1|zpb30a1_s005|disco` selects board and MCU; targets
+  `all`, `all-boards`, `size`, `flash`, `flash-disco`, `test` (host tests with
+  gcc), `clean`. Optimise for size (`--opt-code-size`).
 - Editor support: generate `compile_commands.json` with `bear -- make` for clangd.
 
 ## Safety rules for firmware code

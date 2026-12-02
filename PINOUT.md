@@ -1,6 +1,7 @@
 # ZPB30A1 – MCU Pinout
 
 MCU: **STM8S105K6T6C** (LQFP32), drop-in replacement for the stock STM8S005K6T6C.
+Both have the same pinout, so this table applies to either chip.
 Board: ZPB30A1 60 W, lower PCB marked `87444G_P27-6`.
 
 Pin functions were derived from two independent open-source firmwares that run on

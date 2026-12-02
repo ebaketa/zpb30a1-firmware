@@ -34,6 +34,17 @@ The stock firmware cannot be read out or backed up. Flashing a new firmware is
 irreversible, so the plan is to solder a new STM8S105K6T6C and keep the
 original chip.
 
+The firmware also builds for the STM8S005K6 (`make BOARD=zpb30a1_s005`), for a
+board fitted with a new chip of the stock type. The STM8S005 has only 128 B of
+EEPROM and its flash is rated for 100 erase cycles, so the STM8S105K6 remains
+the recommended chip.
+
+| Build target | Board | MCU |
+|---|---|---|
+| `zpb30a1` (default) | ZPB30A1 | STM8S105K6 |
+| `zpb30a1_s005` | ZPB30A1 | STM8S005K6 |
+| `disco` | STM8S-DISCOVERY | STM8S105C6 |
+
 ## Stock firmware – specifications
 
 | Parameter | Value |

@@ -1,26 +1,44 @@
-# Firmware for the ZHIYU ZPB30A1 60 W electronic load (STM8S105K6).
+# Firmware for the ZHIYU ZPB30A1 60 W electronic load.
 #
-#   make                 build for the ZPB30A1 (default)
-#   make BOARD=disco     build for the STM8S-DISCOVERY (STM8S105C6)
+# One build target per board and MCU (like the BTDL environments):
+#
+#   BOARD=zpb30a1        ZPB30A1 with the STM8S105K6 replacement chip (default)
+#   BOARD=zpb30a1_s005   ZPB30A1 with an STM8S005K6, the stock MCU type
+#   BOARD=disco          STM8S-DISCOVERY dev board (STM8S105C6)
+#
+#   make                 build for the default board
+#   make BOARD=<board>   build for another board
+#   make all-boards      build every board
 #   make size            show flash/RAM usage
-#   make flash           build and flash the ZPB30A1
+#   make flash           build and flash the selected board
 #   make flash-disco     build and flash the Discovery
 #   make test            build and run the host tests (gcc)
 #   make clean           remove all build output
 #
 #   DEVICE_SERIAL=001    serial number reported by *IDN? (default 000)
+#
+# The stock STM8S005K6 is read-out protected; stm8flash cannot write it until
+# the protection is removed, which erases the stock firmware for good. Use a
+# new chip and keep the original one.
 
 BOARD    ?= zpb30a1
+BOARDS   := zpb30a1 zpb30a1_s005 disco
 TARGET   := zpb30a1-fw
 
 ifeq ($(BOARD),zpb30a1)
   BOARD_DEF := BOARD_ZPB30A1
+  MCU_DEF   := MCU_STM8S105
   FLASH_MCU := stm8s105k6
+else ifeq ($(BOARD),zpb30a1_s005)
+  BOARD_DEF := BOARD_ZPB30A1
+  MCU_DEF   := MCU_STM8S005
+  FLASH_MCU := stm8s005k6
 else ifeq ($(BOARD),disco)
   BOARD_DEF := BOARD_DISCO
+  MCU_DEF   := MCU_STM8S105
   FLASH_MCU := stm8s105c6
 else
-  $(error Unknown BOARD '$(BOARD)', use zpb30a1 or disco)
+  $(error Unknown BOARD '$(BOARD)', use one of: $(BOARDS))
 endif
 
 CC        := sdcc
@@ -36,13 +54,19 @@ HDRS := $(wildcard $(SRC_DIR)/*.h)
 RELS := $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.rel,$(SRCS))
 IHX  := $(BUILD_DIR)/$(TARGET).ihx
 
-CFLAGS  := -mstm8 --std-c11 --opt-code-size -D$(BOARD_DEF) -I$(SRC_DIR) \
+CFLAGS  := -mstm8 --std-c11 --opt-code-size -D$(BOARD_DEF) -D$(MCU_DEF) -I$(SRC_DIR) \
            -DDEVICE_SERIAL='"$(DEVICE_SERIAL)"'
 LDFLAGS := -mstm8 --out-fmt-ihx
 
-.PHONY: all size flash flash-disco test clean
+.PHONY: all all-boards size flash flash-disco test clean
 
 all: $(IHX)
+
+all-boards:
+	@for b in $(BOARDS); do \
+	    echo "== $$b"; \
+	    $(MAKE) --no-print-directory BOARD=$$b all size || exit 1; \
+	 done
 
 $(BUILD_DIR):
 	mkdir -p $@

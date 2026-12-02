@@ -17,6 +17,26 @@
 #  error "Define BOARD_ZPB30A1 or BOARD_DISCO"
 #endif
 
+/*
+ * MCU selection (-DMCU_STM8S105 or -DMCU_STM8S005, set by the Makefile).
+ * The STM8S005 is the value line of the STM8S105: same core, peripherals,
+ * pinout and registers (stm8s105.h covers both), 32 KB flash and 2 KB RAM.
+ * It differs in EEPROM size and in endurance (flash: 100 erase cycles
+ * instead of 10 000), so code that stores data must use EEPROM_SIZE.
+ */
+#if defined(MCU_STM8S105)
+#  define MCU_NAME     "STM8S105"
+#  define EEPROM_SIZE  1024u
+#elif defined(MCU_STM8S005)
+#  define MCU_NAME     "STM8S005"
+#  define EEPROM_SIZE  128u
+#  if defined(BOARD_DISCO)
+#    error "The STM8S-DISCOVERY has an STM8S105C6"
+#  endif
+#else
+#  error "Define MCU_STM8S105 or MCU_STM8S005"
+#endif
+
 #define BIT(n)  (1u << (n))
 
 /* ---- Clock -------------------------------------------------------------- */
