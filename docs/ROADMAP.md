@@ -45,6 +45,7 @@ Measured:
 | Fan PWM (TIM3_CH2, 25 kHz), `DIAG:LED` removed | 7863 B | 324 B |
 | Load set-point PWM (TIM1_CH1, 12 bit, 3.9 kHz), `DIAG:LOAD` | 8443 B | 326 B |
 | Buzzer (TIM2_CH1, 100 Hz–10 kHz), `DIAG:BEEP` | 8981 B | 334 B |
+| EEPROM driver, NV records (two slots, CRC-8), `DIAG:EEPROM` | 10181 B | 338 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -132,7 +133,13 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    on the Discovery with `DIAG:BEEP:MEASure?` (about 50 % at 100 Hz, 2 kHz
    and 10 kHz, 0 % when stopped). The buzzer's resonant frequency is not
    known yet; the default is 2 kHz.
-6. EEPROM: settings and calibration storage.
+6. **Done:** EEPROM driver (writes only changed bytes, verifies, locks
+   again) and NV records: each structure is stored in two slots with a save
+   counter and CRC-8, so a power loss during a save keeps the previous copy.
+   Host tests (`make test`) simulate a power loss after every byte. Verified
+   on the Discovery with `DIAG:EEPROM`, including a power cycle. About 3–6 ms
+   per changed byte. The layout of calibration, settings and `*SAV` slots
+   is fixed in Phases 3 and 4, once their contents are known.
 7. Buttons and encoder (GPIO, EXTI, debounce).
 8. TM1650 display driver (bit-banged).
 

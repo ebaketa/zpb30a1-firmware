@@ -71,6 +71,7 @@
 #define FLASH_IAPSR_DUL    (1u << 3)
 #define FLASH_IAPSR_EOP    (1u << 2)
 #define FLASH_IAPSR_PUL    (1u << 1)
+#define FLASH_IAPSR_WR_PG_DIS (1u << 0)
 
 /* ---- External interrupt control ----------------------------------------- */
 

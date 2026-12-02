@@ -99,14 +99,20 @@ flash-disco:
 HOST_CC   := gcc
 HOST_SRCS := $(SRC_DIR)/scpi.c $(SRC_DIR)/scpi_status.c $(SRC_DIR)/scpi_common.c
 HOST_TEST := build/host/test_scpi
+HOST_NV   := build/host/test_nv
+HOST_FLAGS := -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined
 
-test: $(HOST_TEST)
+test: $(HOST_TEST) $(HOST_NV)
 	$(HOST_TEST)
+	$(HOST_NV)
 
 $(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined \
-	    -I$(SRC_DIR) -o $@ tests/host/test_scpi.c $(HOST_SRCS)
+	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_scpi.c $(HOST_SRCS)
+
+$(HOST_NV): tests/host/test_nv.c $(SRC_DIR)/nv.c $(SRC_DIR)/nv.h $(SRC_DIR)/eeprom.h Makefile
+	mkdir -p build/host
+	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_nv.c $(SRC_DIR)/nv.c
 
 clean:
 	rm -rf build

@@ -7,8 +7,10 @@
 #include "adc.h"
 #include "beep.h"
 #include "board.h"
+#include "eeprom.h"
 #include "fan.h"
 #include "load.h"
+#include "nv.h"
 #include "scpi.h"
 #include "systick.h"
 #include "uart.h"
@@ -206,6 +208,62 @@ static void cmd_beep_misc(const scpi_params_t *p, uint8_t what)
     }
 }
 
+/*
+ * DIAG:EEPROM:SIZE?
+ * DIAG:EEPROM:BYTE <offset>,<value>, DIAG:EEPROM:BYTE? <offset>
+ * DIAG:EEPROM:TEST <value>   save a 32-bit test record (two slots, CRC)
+ * DIAG:EEPROM:TEST?          "<value>,<slot>"; slot 0 = no valid copy
+ * The test record uses the last NV_PAIR_SIZE(4) bytes of the EEPROM.
+ */
+static const nv_record_t test_rec = {
+    EEPROM_SIZE - NV_PAIR_SIZE(sizeof(int32_t)), sizeof(int32_t), 0xD1u
+};
+
+static void eeprom_error(void)
+{
+    scpi_push_error(SCPI_ERR_DEVICE_SPECIFIC, "Device-specific error;EEPROM write failed");
+}
+
+static void cmd_eeprom(const scpi_params_t *p, uint8_t what)
+{
+    int32_t a;
+    int32_t v = 0;
+    uint8_t slot;
+
+    switch (what) {
+    case 0:                                         /* SIZE? */
+        scpi_out_int(EEPROM_SIZE);
+        break;
+    case 1:                                         /* BYTE? */
+        if (scpi_param_number(&p->p[0], 0, 0, EEPROM_SIZE - 1, &a)) {
+            scpi_out_int(eeprom_read_byte((uint16_t)a));
+        }
+        break;
+    case 2:                                         /* BYTE */
+        if (scpi_param_number(&p->p[0], 0, 0, EEPROM_SIZE - 1, &a)
+            && scpi_param_number(&p->p[1], 0, 0, 255, &v)) {
+            uint8_t b = (uint8_t)v;
+
+            if (!eeprom_write((uint16_t)a, &b, 1)) {
+                eeprom_error();
+            }
+        }
+        break;
+    case 3:                                         /* TEST */
+        if (scpi_param_number(&p->p[0], 0, -2000000000L, 2000000000L, &v)
+            && !nv_save(&test_rec, &v)) {
+            eeprom_error();
+        }
+        break;
+    default:                                        /* TEST? */
+        slot = nv_load(&test_rec, &v);
+        scpi_out_int(v);
+        scpi_out_char(',');
+        scpi_out_int(slot);
+        break;
+    }
+}
+
 const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
@@ -225,6 +283,11 @@ const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:BEEP:STOP",          cmd_beep_misc,     0, 0, 0 },
     { "DIAGnostic:BEEP?",              cmd_beep_misc,     0, 0, 1 },
     { "DIAGnostic:BEEP:MEASure?",      cmd_beep_misc,     0, 0, 2 },
+    { "DIAGnostic:EEPROM:SIZE?",       cmd_eeprom,        0, 0, 0 },
+    { "DIAGnostic:EEPROM:BYTE?",       cmd_eeprom,        1, 1, 1 },
+    { "DIAGnostic:EEPROM:BYTE",        cmd_eeprom,        2, 2, 2 },
+    { "DIAGnostic:EEPROM:TEST",        cmd_eeprom,        1, 1, 3 },
+    { "DIAGnostic:EEPROM:TEST?",       cmd_eeprom,        0, 0, 4 },
 };
 
 const uint8_t scpi_device_command_count =

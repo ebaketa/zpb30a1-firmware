@@ -49,7 +49,7 @@ electronic load**. Status: skeleton, systick and UART2 driver working on the Dis
   size of object"). Use plain constants instead of shifts in such expressions.
 - Makefile: `BOARD=zpb30a1|zpb30a1_s005|disco` selects board and MCU; targets
   `all`, `all-boards`, `size`, `flash`, `flash-disco`, `test` (host tests with
-  gcc), `clean`. Optimise for size (`--opt-code-size`).
+  gcc: SCPI core and NV records), `clean`. Optimise for size (`--opt-code-size`).
 - Editor support: generate `compile_commands.json` with `bear -- make` for clangd.
 
 ## Safety rules for firmware code
