@@ -102,13 +102,15 @@ HOST_TEST := build/host/test_scpi
 HOST_NV   := build/host/test_nv
 HOST_IN   := build/host/test_input
 HOST_DISP := build/host/test_display
+HOST_BT   := build/host/test_battest
 HOST_FLAGS := -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined
 
-test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP)
+test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT)
 	$(HOST_TEST)
 	$(HOST_NV)
 	$(HOST_IN)
 	$(HOST_DISP)
+	$(HOST_BT)
 
 $(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
 	mkdir -p build/host
@@ -125,6 +127,11 @@ $(HOST_IN): tests/host/test_input.c $(SRC_DIR)/input_core.c $(SRC_DIR)/input_cor
 $(HOST_DISP): tests/host/test_display.c $(SRC_DIR)/display_font.c $(SRC_DIR)/display_font.h Makefile
 	mkdir -p build/host
 	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_display.c $(SRC_DIR)/display_font.c
+
+BT_SRCS := $(SRC_DIR)/battest.c $(SRC_DIR)/counters.c
+$(HOST_BT): tests/host/test_battest.c $(BT_SRCS) $(SRC_DIR)/battest.h $(SRC_DIR)/counters.h Makefile
+	mkdir -p build/host
+	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_battest.c $(BT_SRCS)
 
 clean:
 	rm -rf build

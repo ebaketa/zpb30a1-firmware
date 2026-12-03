@@ -48,6 +48,7 @@ Measured:
 | EEPROM driver, NV records (two slots, CRC-8), `DIAG:EEPROM` | 10181 B | 338 B |
 | Encoder and buttons (1 ms sampling, debounce, short/long press), `DIAG:INPut` | 11073 B | 361 B |
 | TM1650 display driver, font, IWDG watchdog, `DIAG:DISPlay` | 12431 B | 377 B |
+| Ah/Wh/time counters and battery test state machine (not called yet) | 13798 B | 377 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -190,6 +191,19 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
 
 Display, LEDs, menu, Fun1 (electronic load) and Fun2 (battery test with voltage,
 time, Ah and Wh cut-off), buzzer, stored settings, SCPI logging.
+
+Done ahead, while waiting for the ZPB30A1 chip (host tests only, not yet
+called by the firmware):
+
+- `counters.c`: Ah, Wh and elapsed time in integer arithmetic. The parts
+  below 1 mAh, 1 mWh and 1 s are kept as remainders, so the sums are exact
+  (checked against a 64-bit reference over 200 000 random steps).
+- `battest.c`: battery test state machine (idle, running, paused, done).
+  Ends on the voltage cut-off (below it for 1 s), or on optional time, Ah
+  and Wh limits; a stop by the user or a protection fault keeps the
+  results. Start and resume are refused at or below the cut-off voltage
+  (also with no battery). Nothing is stored, so a test never resumes after
+  a power loss.
 
 ### Phase 5 – extensions (parked)
 
