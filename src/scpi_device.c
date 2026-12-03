@@ -9,6 +9,7 @@
 #include "board.h"
 #include "eeprom.h"
 #include "fan.h"
+#include "input.h"
 #include "load.h"
 #include "nv.h"
 #include "scpi.h"
@@ -29,11 +30,56 @@ void scpi_port_putc(char c)
     uart_putc(c);
 }
 
+/* ---- Input test state (until the user interface exists) ----------------- */
+
+/* Encoder position and event counts, shown by DIAG:INPut?. */
+static int16_t diag_position;
+static uint16_t diag_count[4];      /* enc short, enc long, run short, run long */
+
+static void diag_input_clear(void)
+{
+    uint8_t i;
+
+    (void)input_take_steps();
+    (void)input_take_events();
+    diag_position = 0;
+    for (i = 0; i < 4u; i++) {
+        diag_count[i] = 0;
+    }
+}
+
+/* Called from the main loop: collect encoder steps and button events,
+ * click on every detent and beep on button events. */
+void device_poll(void)
+{
+    int8_t s = input_take_steps();
+    uint8_t ev = input_take_events();
+    uint8_t i;
+
+    if (s) {
+        diag_position += s;
+        beep_start(4000u, 2u);
+    }
+    for (i = 0; i < 2u; i++) {
+        uint8_t e = (uint8_t)(ev >> (i * 4u));
+
+        if (e & BTN_EV_SHORT) {
+            diag_count[i * 2u]++;
+            beep_start(2000u, 30u);
+        }
+        if (e & BTN_EV_LONG) {
+            diag_count[i * 2u + 1u]++;
+            beep_start(1000u, 150u);
+        }
+    }
+}
+
 void scpi_device_reset(void)
 {
     load_disable();
     fan_set(0);
     beep_stop();
+    diag_input_clear();
 }
 
 /* ---- DIAGnostic --------------------------------------------------------- */
@@ -264,6 +310,34 @@ static void cmd_eeprom(const scpi_params_t *p, uint8_t what)
     }
 }
 
+/*
+ * DIAG:INPut?      "<position>,<buttons>,<enc short>,<enc long>,<run short>,<run long>"
+ *                  position: encoder detents; buttons: debounced state,
+ *                  bit 0 = encoder button, bit 1 = Run
+ * DIAG:INPut:RAW?  pin levels, 1 = high: bit 0 = A, 1 = B,
+ *                  2 = encoder button, 3 = Run (buttons are active low)
+ * DIAG:INPut:CLEar position and counters to 0 (also done by *RST)
+ */
+static void cmd_input(const scpi_params_t *p, uint8_t what)
+{
+    uint8_t i;
+
+    (void)p;
+    if (what == 0) {
+        scpi_out_int(diag_position);
+        scpi_out_char(',');
+        scpi_out_int(input_buttons());
+        for (i = 0; i < 4u; i++) {
+            scpi_out_char(',');
+            scpi_out_int(diag_count[i]);
+        }
+    } else if (what == 1) {
+        scpi_out_int(input_raw());
+    } else {
+        diag_input_clear();
+    }
+}
+
 const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
@@ -288,6 +362,9 @@ const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:EEPROM:BYTE",        cmd_eeprom,        2, 2, 2 },
     { "DIAGnostic:EEPROM:TEST",        cmd_eeprom,        1, 1, 3 },
     { "DIAGnostic:EEPROM:TEST?",       cmd_eeprom,        0, 0, 4 },
+    { "DIAGnostic:INPut?",             cmd_input,         0, 0, 0 },
+    { "DIAGnostic:INPut:RAW?",         cmd_input,         0, 0, 1 },
+    { "DIAGnostic:INPut:CLEar",        cmd_input,         0, 0, 2 },
 };
 
 const uint8_t scpi_device_command_count =

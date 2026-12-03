@@ -3,8 +3,9 @@
 Open-source replacement firmware for the **ZHIYU ZPB30A1 60 W electronic load**
 (often sold simply as "60W electronic load" or "Electronic Load & Battery Tester").
 
-Status: **early development** – project skeleton, TIM4 systick and UART2 driver
-are working on the STM8S-DISCOVERY dev board.
+Status: **early development** – the Phase 1 drivers (SCPI over UART2, ADC,
+PWM outputs, buzzer, EEPROM, encoder and buttons) are working on the
+STM8S-DISCOVERY dev board; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 This document first records what the **original (stock) firmware** does, so the
 new firmware can reproduce (and then improve on) its behaviour.
@@ -180,11 +181,14 @@ project skeleton, first pin map (`PINOUT.md`), and a first Discovery test
 The feature set (MVP) and the development phases are in
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
-1. SCPI core on UART2, used as the test interface for the following drivers.
-2. Further drivers on the Discovery: ADC, TIM1 PWM, TM1650 display, encoder.
-3. Verify the open questions in `PINOUT.md` and the schematic (Voltlog and
+Done since then, all verified on the Discovery: SCPI core on UART2 (also the
+test interface for the drivers), ADC, fan and load set-point PWM, buzzer,
+EEPROM with power-loss-safe records, encoder and buttons.
+
+1. TM1650 display driver.
+2. Verify the open questions in `PINOUT.md` and the schematic (Voltlog and
    Reinhard Weiß versions; note PB3 → +12 V via 20 kΩ) on the real board.
-4. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
+3. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
 
 ## References
 

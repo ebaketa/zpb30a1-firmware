@@ -5,7 +5,7 @@ Context for working on this project.
 ## Project
 
 Open-source replacement firmware, written from scratch, for the **ZHIYU ZPB30A1 60 W
-electronic load**. Status: skeleton, systick and UART2 driver working on the Discovery.
+electronic load**. Status: Phase 1 drivers (see `docs/ROADMAP.md`) working on the Discovery.
 
 - `README.md`: documents the **stock firmware** behaviour (specs, UI, Fun1/Fun2,
   error codes, shortcomings). It is the functional reference.
@@ -49,7 +49,7 @@ electronic load**. Status: skeleton, systick and UART2 driver working on the Dis
   size of object"). Use plain constants instead of shifts in such expressions.
 - Makefile: `BOARD=zpb30a1|zpb30a1_s005|disco` selects board and MCU; targets
   `all`, `all-boards`, `size`, `flash`, `flash-disco`, `test` (host tests with
-  gcc: SCPI core and NV records), `clean`. Optimise for size (`--opt-code-size`).
+  gcc: SCPI core, NV records, encoder and button logic), `clean`. Optimise for size (`--opt-code-size`).
 - Editor support: generate `compile_commands.json` with `bear -- make` for clangd.
 
 ## Safety rules for firmware code
@@ -77,12 +77,10 @@ electronic load**. Status: skeleton, systick and UART2 driver working on the Dis
 
 ## Next steps
 
-Done: `stm8flash` installed, project skeleton, and the first Discovery test
-(HSI 16 MHz, TIM4 1 ms systick, LED on PD0, UART2 115200 with interrupt RX),
-all verified on hardware.
+The feature set (MVP), the phases and the progress are in `docs/ROADMAP.md`.
+Done and verified on the Discovery: SCPI core, ADC, fan PWM, load set-point
+PWM, buzzer, EEPROM / NV records, encoder and buttons.
 
-1. Decide the feature set of the new firmware (which stock functions to keep,
-   which improvements to add).
-2. Further drivers on Discovery: ADC, TIM1 PWM (PC1 is the touch key on the
-   Discovery), TM1650 display, encoder.
-3. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
+1. TM1650 display driver (Phase 1, step 8).
+2. Bring-up on the ZPB30A1 (Phase 2): open questions in `PINOUT.md`, then
+   switch the clock to HSE once the crystal is checked.

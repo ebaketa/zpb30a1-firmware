@@ -46,6 +46,7 @@ Measured:
 | Load set-point PWM (TIM1_CH1, 12 bit, 3.9 kHz), `DIAG:LOAD` | 8443 B | 326 B |
 | Buzzer (TIM2_CH1, 100 Hz–10 kHz), `DIAG:BEEP` | 8981 B | 334 B |
 | EEPROM driver, NV records (two slots, CRC-8), `DIAG:EEPROM` | 10181 B | 338 B |
+| Encoder and buttons (1 ms sampling, debounce, short/long press), `DIAG:INPut` | 11073 B | 361 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -140,7 +141,17 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    on the Discovery with `DIAG:EEPROM`, including a power cycle. About 3–6 ms
    per changed byte. The layout of calibration, settings and `*SAV` slots
    is fixed in Phases 3 and 4, once their contents are known.
-7. Buttons and encoder (GPIO, EXTI, debounce).
+7. **Done:** encoder and buttons. All inputs are sampled in the 1 ms TIM4
+   interrupt instead of EXTI: the quadrature decoder (transition table,
+   one count per detent when the encoder returns to rest) cancels contact
+   bounce by itself, and a slow main loop loses no steps. Buttons:
+   20 ms debounce, press, release, short and long (1 s) press events.
+   Logic in `input_core.c` with host tests (`make test`), `DIAG:INPut`
+   commands. Verified on the Discovery with a test encoder on PB4/PB5
+   (one count per detent in both directions, no drift at rest) and its push
+   button on PG0, because PC3 belongs to the touch key there. The direction
+   on the ZPB30A1 (`ENC_REVERSE`) and the pull-ups on PB4/PB5 are checked
+   in Phase 2.
 8. TM1650 display driver (bit-banged).
 
 ### Phase 2 – bring-up on the ZPB30A1
@@ -170,6 +181,6 @@ finished.
 
 ## Open questions
 
-- Is a separate TM1650 module and rotary encoder available for the Discovery?
-  If not, those drivers are tested on the ZPB30A1.
+- Is a separate TM1650 module available for the Discovery? If not, the
+  display driver is tested on the ZPB30A1.
 - Is the STM8S105K6T6C already soldered on the ZPB30A1?

@@ -86,6 +86,51 @@
  */
 #define FAN_PIN        BIT(0)
 
+/* ---- User input (see PINOUT.md) ---------------------------------------- */
+
+/*
+ * Encoder A on PB5, B on PB4 (STM8S-DISCOVERY: CN3 pins 5 and 6). These are
+ * true open-drain pins without internal pull-ups; the lines need external
+ * pull-ups (on the ZPB30A1 still to be verified).
+ * ENC_REVERSE = 1 swaps the direction, so that clockwise counts up.
+ */
+#define ENC_IDR        PB_IDR
+#define ENC_DDR        PB_DDR
+#define ENC_CR2        PB_CR2
+#define ENC_A_PIN      BIT(5)
+#define ENC_B_PIN      BIT(4)
+#if defined(BOARD_ZPB30A1)
+#  define ENC_REVERSE  0          /* TODO: check the direction on the board */
+#elif defined(BOARD_DISCO)
+#  define ENC_REVERSE  1          /* test encoder: CLK on PB5, DT on PB4 */
+#endif
+
+/*
+ * Encoder push button, active low. ZPB30A1: PC3. On the STM8S-DISCOVERY PC3
+ * belongs to the touch key (SB4) and is not on CN2, so PG0 (CN2 pin 11)
+ * is used instead.
+ */
+#if defined(BOARD_ZPB30A1)
+#  define BTN_ENC_IDR  PC_IDR
+#  define BTN_ENC_DDR  PC_DDR
+#  define BTN_ENC_CR1  PC_CR1
+#  define BTN_ENC_CR2  PC_CR2
+#  define BTN_ENC_PIN  BIT(3)
+#elif defined(BOARD_DISCO)
+#  define BTN_ENC_IDR  PG_IDR
+#  define BTN_ENC_DDR  PG_DDR
+#  define BTN_ENC_CR1  PG_CR1
+#  define BTN_ENC_CR2  PG_CR2
+#  define BTN_ENC_PIN  BIT(0)
+#endif
+
+/* Run button, active low: PC4 on both boards (Discovery: CN2 pin 5). */
+#define BTN_RUN_IDR    PC_IDR
+#define BTN_RUN_DDR    PC_DDR
+#define BTN_RUN_CR1    PC_CR1
+#define BTN_RUN_CR2    PC_CR2
+#define BTN_RUN_PIN    BIT(4)
+
 void board_init_safe(void);
 void clock_init(void);
 

@@ -100,11 +100,13 @@ HOST_CC   := gcc
 HOST_SRCS := $(SRC_DIR)/scpi.c $(SRC_DIR)/scpi_status.c $(SRC_DIR)/scpi_common.c
 HOST_TEST := build/host/test_scpi
 HOST_NV   := build/host/test_nv
+HOST_IN   := build/host/test_input
 HOST_FLAGS := -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined
 
-test: $(HOST_TEST) $(HOST_NV)
+test: $(HOST_TEST) $(HOST_NV) $(HOST_IN)
 	$(HOST_TEST)
 	$(HOST_NV)
+	$(HOST_IN)
 
 $(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
 	mkdir -p build/host
@@ -113,6 +115,10 @@ $(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
 $(HOST_NV): tests/host/test_nv.c $(SRC_DIR)/nv.c $(SRC_DIR)/nv.h $(SRC_DIR)/eeprom.h Makefile
 	mkdir -p build/host
 	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_nv.c $(SRC_DIR)/nv.c
+
+$(HOST_IN): tests/host/test_input.c $(SRC_DIR)/input_core.c $(SRC_DIR)/input_core.h Makefile
+	mkdir -p build/host
+	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_input.c $(SRC_DIR)/input_core.c
 
 clean:
 	rm -rf build

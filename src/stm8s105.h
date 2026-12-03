@@ -57,6 +57,12 @@
 #define PF_CR1  REG8(0x501C)
 #define PF_CR2  REG8(0x501D)
 
+#define PG_ODR  REG8(0x501E)
+#define PG_IDR  REG8(0x501F)
+#define PG_DDR  REG8(0x5020)
+#define PG_CR1  REG8(0x5021)
+#define PG_CR2  REG8(0x5022)
+
 /* ---- Flash / EEPROM ----------------------------------------------------- */
 
 #define FLASH_CR1    REG8(0x505A)

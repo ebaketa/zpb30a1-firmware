@@ -1,4 +1,5 @@
 #include "board.h"
+#include "input.h"
 #include "systick.h"
 
 /*
@@ -42,6 +43,7 @@ void tim4_isr(void) __interrupt(IRQ_TIM4_UPD)
 {
     TIM4_SR = 0;
     tick_ms++;
+    input_tick();
 }
 
 uint32_t millis(void)
