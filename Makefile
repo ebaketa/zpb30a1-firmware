@@ -103,14 +103,16 @@ HOST_NV   := build/host/test_nv
 HOST_IN   := build/host/test_input
 HOST_DISP := build/host/test_display
 HOST_BT   := build/host/test_battest
+HOST_BSCPI := build/host/test_scpi_battery
 HOST_FLAGS := -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined
 
-test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT)
+test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI)
 	$(HOST_TEST)
 	$(HOST_NV)
 	$(HOST_IN)
 	$(HOST_DISP)
 	$(HOST_BT)
+	$(HOST_BSCPI)
 
 $(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
 	mkdir -p build/host
@@ -132,6 +134,10 @@ BT_SRCS := $(SRC_DIR)/battest.c $(SRC_DIR)/counters.c
 $(HOST_BT): tests/host/test_battest.c $(BT_SRCS) $(SRC_DIR)/battest.h $(SRC_DIR)/counters.h Makefile
 	mkdir -p build/host
 	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_battest.c $(BT_SRCS)
+
+$(HOST_BSCPI): tests/host/test_scpi_battery.c $(HOST_SRCS) $(BT_SRCS) $(SRC_DIR)/scpi_battery.c $(SRC_DIR)/scpi_battery.h $(SRC_DIR)/scpi.h $(SRC_DIR)/battest.h Makefile
+	mkdir -p build/host
+	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_scpi_battery.c $(HOST_SRCS) $(BT_SRCS) $(SRC_DIR)/scpi_battery.c
 
 clean:
 	rm -rf build

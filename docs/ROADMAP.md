@@ -49,6 +49,7 @@ Measured:
 | Encoder and buttons (1 ms sampling, debounce, short/long press), `DIAG:INPut` | 11073 B | 361 B |
 | TM1650 display driver, font, IWDG watchdog, `DIAG:DISPlay` | 12431 B | 377 B |
 | Ah/Wh/time counters and battery test state machine (not called yet) | 13798 B | 377 B |
+| `BATTery` SCPI subsystem (settings, control, results) | 15388 B | 423 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -204,6 +205,16 @@ called by the firmware):
   results. Start and resume are refused at or below the cut-off voltage
   (also with no battery). Nothing is stored, so a test never resumes after
   a power loss.
+- `scpi_battery.c`: `BATTery` SCPI subsystem (command list in
+  `scpi_battery.h`): current, cut-off voltage and limits, `STARt`,
+  `PAUSe`, `RESume`, `ABORt`, `CLEar`, state and results, and `FETCh?`
+  with V, A, Ah, Wh, time and state in one line. Host tests with a
+  simulated battery; on the Discovery the commands work, but the voltage
+  reads 0 until the measurement exists, so `BATTery:STARt` is always
+  refused and the battery test never switches the load on.
+  Still open: periodic logging, and the device glue (calling
+  `bt_update()` every 100 ms and switching the load from `bt_load_on()`)
+  in Phase 3.
 
 ### Phase 5 – extensions (parked)
 

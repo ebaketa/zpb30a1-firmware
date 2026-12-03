@@ -14,6 +14,7 @@
 #include "load.h"
 #include "nv.h"
 #include "scpi.h"
+#include "scpi_battery.h"
 #include "systick.h"
 #include "uart.h"
 
@@ -49,9 +50,25 @@ static void diag_input_clear(void)
     }
 }
 
+/*
+ * Battery test measurements. There is no calibrated voltage measurement and
+ * no load control yet (Phase 3), so the voltage reads 0: BATTery:STARt is
+ * always refused and the load is never switched on by the battery test.
+ */
+uint16_t battery_port_voltage_mv(void)
+{
+    return 0;                   /* TODO: calibrated sense / load voltage */
+}
+
+uint16_t battery_port_current_ma(void)
+{
+    return 0;                   /* TODO: set point while in regulation */
+}
+
 /* Start-up screen: firmware version on the upper display. */
 void device_init(void)
 {
+    scpi_battery_reset();
     display_upper(FW_VERSION);
     display_lower("---");
 }
@@ -88,6 +105,7 @@ void scpi_device_reset(void)
     fan_set(0);
     beep_stop();
     diag_input_clear();
+    scpi_battery_reset();
 }
 
 /* ---- DIAGnostic --------------------------------------------------------- */
@@ -398,6 +416,7 @@ static void cmd_display(const scpi_params_t *p, uint8_t what)
 }
 
 const scpi_command_t scpi_device_commands[] = {
+    SCPI_BATTERY_COMMANDS
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
     { "DIAGnostic:UART:DROPped?",      cmd_rx_dropped_q,  0, 0, 0 },
