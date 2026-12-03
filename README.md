@@ -181,7 +181,7 @@ library only (Linux, macOS).
 
     tools/battlog.py /dev/ttyACM1 -o cell1.csv --current 1 --cutoff 3.0 --start
 
-The `BATTery` commands are listed in `src/scpi_battery.h`.
+All SCPI commands are listed in [docs/SCPIMAP.md](docs/SCPIMAP.md).
 
 ## Next steps
 
