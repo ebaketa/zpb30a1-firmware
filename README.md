@@ -1,16 +1,108 @@
 # ZHIYU ZPB30A1 – Replacement Firmware
 
 Open-source replacement firmware for the **ZHIYU ZPB30A1 60 W electronic load**
-(often sold simply as "60W electronic load" or "Electronic Load & Battery Tester").
+(often sold as "60W electronic load" or "Electronic Load & Battery Tester"),
+written from scratch in C for the STM8S105K6 / STM8S005K6.
 
-Status: **early development** – the Phase 1 drivers (SCPI over UART2, ADC,
-PWM outputs, buzzer, EEPROM, encoder and buttons) are working on the
-STM8S-DISCOVERY dev board; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: work in progress.** The drivers run on the STM8S-DISCOVERY dev
+> board, and the load logic (battery test, protections, fan control, user
+> interface) is written and tested on the PC. The firmware has **not run on
+> a ZPB30A1 yet**; that starts once the replacement MCU is soldered in.
+> Do not use it to control a real load yet. See [Status](#status).
 
-This document first records what the **original (stock) firmware** does, so the
-new firmware can reproduce (and then improve on) its behaviour.
+## Features
 
-## Target hardware
+The feature set of the first version (MVP). [Status](#status) shows what
+already works.
+
+### Fun1 – electronic load (constant current)
+
+- Current 0.10–10.00 A, in 0.1 A or 0.01 A steps
+- Automatic 60 W limit: the current is reduced with the voltage
+  (e.g. 20 V → 3 A)
+- Low-voltage alarm: beeps and flashes, but keeps the load on
+- Shows the measured voltage and the set current (or the actual current
+  while the power limit is active)
+
+### Fun2 – battery capacity test
+
+- Constant-current discharge down to a cut-off voltage (0.5–29 V)
+- Optional extra end conditions: time, Ah, Wh
+- Ah, Wh and time counters, exact also over many hours
+- Pause and resume, stop with the results kept, clear the results
+- Alarm at the end of the test, results browsable with the encoder
+- Start refused when the battery is empty or not connected (`Err2`)
+
+### Protections
+
+All protections switch the load off and show an error code.
+
+| Code | Protection |
+|---|---|
+| `ouP` | Over-voltage above 30.5 V |
+| `oPP` | Over-power, as a backstop to the 60 W limit |
+| `otP` | Heatsink over-temperature above 85 °C |
+| `Ert` | Temperature sensor fault |
+| `Err6` | 12 V supply too low |
+| `Err3` | Set current not reached |
+
+- The load is always off at power-up and after any reset; a test never
+  resumes by itself after a power loss.
+- A watchdog resets the unit if the firmware hangs.
+
+### Fan
+
+- Controlled by the heatsink temperature: off below 40 °C, 30–100 % from
+  40 to 75 °C
+- Full speed on a temperature sensor fault
+
+### Front panel
+
+- Two displays (4 + 3 digits) and the V, Ah, Wh, A and Run LEDs
+- Rotary encoder with push button, Run button
+- Setup menu: Fun1 / Fun2, beep on / off, brightness 1–8
+
+### EEPROM storage
+
+- Power-on settings, saved automatically
+- Voltage and current calibration
+- `*SAV` / `*RCL` memories: 2 on the STM8S005, 9 on the STM8S105
+
+### Remote control (SCPI over UART)
+
+- Common commands, error queue, status registers
+- Battery test fully controlled by the `BATTery` commands
+- Logging to CSV on the PC (`tools/battlog.py`)
+- Command list: [docs/SCPIMAP.md](docs/SCPIMAP.md)
+
+## Status
+
+| Part | State |
+|---|---|
+| Drivers: UART, ADC, PWM (load set point, fan), buzzer, EEPROM, encoder, buttons | Working, verified on the STM8S-DISCOVERY |
+| SCPI core, `BATTery` commands, `*SAV` / `*RCL`, logger script | Working on the STM8S-DISCOVERY |
+| TM1650 display driver | Written, waiting for the ZPB30A1 |
+| Counters, battery test, protections, fan control, user interface | Written and tested on the PC, not yet connected to the hardware |
+| Voltage measurement, calibration, Fun1 SCPI commands | Phase 3, needs the ZPB30A1 |
+
+The development plan and progress are in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+**Planned for later versions:** CR, CP and CV modes, Von / Voff, current
+slew rate, battery internal resistance (DCIR); then list / sequence mode,
+OCP and OPP tests of a source, and a dynamic mode.
+
+## Improvements over the stock firmware
+
+| Stock firmware | This firmware |
+|---|---|
+| Resumes running after a power loss, load included | Load always off at start-up, a test never resumes |
+| No calibration | Voltage and current calibration stored in EEPROM |
+| No serial control; output only, in Fun1 only | SCPI commands, battery test over UART, CSV logging |
+| Mode and beep only in the power-up menu | Menu also with a long encoder press; display brightness |
+| Battery test ends on voltage only | Also on time, Ah or Wh |
+| No saved setups | `*SAV` / `*RCL` memories |
+
+## Hardware
 
 | Item | Value |
 |---|---|
@@ -22,31 +114,74 @@ new firmware can reproduce (and then improve on) its behaviour.
 | Current shunt | 10 mΩ |
 | Op-amp | TLC272C |
 | 5 V regulator | 78L05 |
-| Display | 4-digit + 3-digit 7-segment LED |
+| Display | 4-digit + 3-digit 7-segment LED (two TM1650) |
 | LEDs | V, Ah, Wh, A (green), Run (red) |
 | Input | rotary encoder with push button, "Run" button |
-| Other | buzzer, temperature-controlled 12 V fan, NTC on heatsink |
+| Other | buzzer, temperature-controlled 12 V fan, NTC on the heatsink |
 | Supply | 12 V DC (11–14 V), at least 0.5 A |
-| Header (unpopulated) | `G R T L F Vc` (GND, RX?, TX, ?, 50 kHz signal, +12 V) |
+| Header (unpopulated) | `G R T L F Vc` (GND, RX, TX, ?, 50 kHz signal, +12 V) |
 
-The 110 W version (e.g. PCB "V2.81") uses different hardware and is **not** a target.
+The 110 W version (e.g. PCB "V2.81") uses different hardware and is **not** a
+target. The MCU pin map is in [docs/PINOUTMAP.md](docs/PINOUTMAP.md).
 
-The stock firmware cannot be read out or backed up. Flashing a new firmware is
-irreversible, so the plan is to solder a new STM8S105K6T6C and keep the
-original chip.
+The stock firmware cannot be read out or backed up, and flashing a new
+firmware erases it for good. The plan is therefore to solder in a new
+STM8S105K6T6C and keep the original chip.
 
-The firmware also builds for the STM8S005K6 (`make BOARD=zpb30a1_s005`), for a
-board fitted with a new chip of the stock type. The STM8S005 has only 128 B of
-EEPROM and its flash is rated for 100 erase cycles, so the STM8S105K6 remains
-the recommended chip.
+The firmware also builds for a new STM8S005K6, the stock chip type. It has
+only 128 B of EEPROM and its flash is rated for 100 erase cycles, so the
+STM8S105K6 remains the recommended chip.
 
-| Build target | Board | MCU |
+## Building and flashing
+
+Requirements: SDCC (tested with 4.5.0), GNU make, `stm8flash`, and gcc for
+the host tests. No vendor libraries are used.
+
+| Command | Action |
+|---|---|
+| `make` | Build for the default board (`zpb30a1`) |
+| `make BOARD=<board>` | Build for another board (see below) |
+| `make all-boards` | Build every board and show the sizes |
+| `make size` | Show flash and RAM usage |
+| `make flash` / `make flash-disco` | Build and flash the selected board / the Discovery |
+| `make test` | Build and run the host tests (gcc) |
+| `make clean` | Remove all build output |
+
+| `BOARD` | Board | MCU |
 |---|---|---|
 | `zpb30a1` (default) | ZPB30A1 | STM8S105K6 |
 | `zpb30a1_s005` | ZPB30A1 | STM8S005K6 |
 | `disco` | STM8S-DISCOVERY | STM8S105C6 |
 
-## Stock firmware – specifications
+Programming uses SWIM (PD1, NRST, GND) with an ST-Link. The ST-Link V1 on
+the STM8S-DISCOVERY works too: on Linux it needs
+`options usb-storage quirks=483:3744:i` in `/etc/modprobe.d/`, and to
+program an external board its solder bridges SB1 and SB2 must be removed
+(UM0817, section 2.2.2). Power the ZPB30A1 from its own 12 V supply.
+
+## Tools
+
+`tools/battlog.py` logs a battery test over the serial port: it can set up
+and start the test, then polls `BATTery:FETCh?` and writes CSV (time stamp,
+V, A, Ah, Wh, test time, state) until the test is done. Python 3 standard
+library only (Linux, macOS).
+
+    tools/battlog.py /dev/ttyACM1 -o cell1.csv --current 1 --cutoff 3.0 --start
+
+## Documentation
+
+- [docs/ROADMAP.md](docs/ROADMAP.md): development plan, phases, flash budget,
+  EEPROM layout, progress
+- [docs/PINOUTMAP.md](docs/PINOUTMAP.md): MCU pins and their functions, open
+  questions to check on the board
+- [docs/SCPIMAP.md](docs/SCPIMAP.md): all SCPI commands
+
+## Stock firmware reference
+
+What the original firmware does, recorded as the functional reference for
+this project.
+
+### Specifications
 
 | Parameter | Value |
 |---|---|
@@ -61,8 +196,6 @@ the recommended chip.
 | Capacity accuracy (claimed) | 2.5 % @ 0.5 A, 1.5 % @ 2 A, 1.2 % @ ≥ 5 A |
 | Voltage sensing | 2-wire or 4-wire, auto-detected |
 | Supply current | ~66 mA idle, up to ~300 mA (fan running) |
-
-## Stock firmware – user interface
 
 ### Controls
 
@@ -90,8 +223,6 @@ the recommended chip.
 4. Settings are saved, the unit restarts in the selected function.
 
 Default: `Fun1`, beep on.
-
-## Stock firmware – functions
 
 ### Fun1 – electronic load (constant current)
 
@@ -158,7 +289,7 @@ Output only, no commands are accepted. Sources disagree:
   A int, A frac), ~4 Hz, **only in Fun1 while running**, nothing in Fun2.
 - older sources: 115200 baud 8N1, voltage only.
 
-## Known shortcomings of the stock firmware
+### Known shortcomings
 
 - Constant current only (no CR, CP, CV).
 - Minimum current 0.2 A (10 mΩ shunt gives only 2 mV at 0.2 A).
@@ -171,37 +302,6 @@ Output only, no commands are accepted. Sources disagree:
 - No serial control and no logging in battery mode.
 - Resumes running after power loss (possibly unsafe).
 - Unit fully dependent on an external 12 V supply.
-
-## Tools
-
-`tools/battlog.py` logs a battery test over the serial port: it can set up
-and start the test, then polls `BATTery:FETCh?` and writes CSV (time stamp,
-V, A, Ah, Wh, test time, state) until the test is done. Python 3 standard
-library only (Linux, macOS).
-
-    tools/battlog.py /dev/ttyACM1 -o cell1.csv --current 1 --cutoff 3.0 --start
-
-All SCPI commands are listed in [docs/SCPIMAP.md](docs/SCPIMAP.md).
-
-## Next steps
-
-Done: toolchain (SDCC 4.5, stm8flash, ST-Link V1 on the STM8S-DISCOVERY),
-project skeleton, first pin map (`docs/PINOUTMAP.md`), and a first Discovery test
-(HSI 16 MHz, TIM4 1 ms systick, LED blink, UART2 115200 with interrupt RX).
-
-The feature set (MVP) and the development phases are in
-[docs/ROADMAP.md](docs/ROADMAP.md).
-
-Done since then, all verified on the Discovery: SCPI core on UART2 (also the
-test interface for the drivers), ADC, fan and load set-point PWM, buzzer,
-EEPROM with power-loss-safe records, encoder and buttons.
-
-The TM1650 display driver is written; it is verified on the ZPB30A1 once
-the STM8S105K6 is soldered in.
-
-1. Verify the open questions in `docs/PINOUTMAP.md` and the schematic (Voltlog and
-   Reinhard Weiß versions; note PB3 → +12 V via 20 kΩ) on the real board.
-2. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
 
 ## References
 
@@ -221,4 +321,4 @@ MIT, see [LICENSE](LICENSE). The firmware is written from scratch; the
 other ZPB30A1 firmwares listed above were used as references only, and no
 code was copied from them. The software comes without any warranty: it
 controls a load of up to 60 W, so test it with care (see the safety notes
-in `docs/ROADMAP.md`).
+in [docs/ROADMAP.md](docs/ROADMAP.md)).

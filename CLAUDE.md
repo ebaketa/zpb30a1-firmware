@@ -7,8 +7,10 @@ Context for working on this project.
 Open-source replacement firmware, written from scratch, for the **ZHIYU ZPB30A1 60 W
 electronic load**. Status: Phase 1 drivers (see `docs/ROADMAP.md`) working on the Discovery.
 
-- `README.md`: documents the **stock firmware** behaviour (specs, UI, Fun1/Fun2,
-  error codes, shortcomings). It is the functional reference.
+- `README.md`: features and status of this firmware, building and flashing.
+  Its "Stock firmware reference" section documents the **stock firmware**
+  behaviour (specs, UI, Fun1/Fun2, error codes, shortcomings); it is the
+  functional reference.
 - `docs/PINOUTMAP.md`: MCU pin table and functions, plus the open questions to verify on the board.
 
 ## Hardware decisions
