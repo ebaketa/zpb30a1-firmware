@@ -1,5 +1,8 @@
 # ZHIYU ZPB30A1 – Replacement Firmware
 
+> [!WARNING]
+> **Not tested and not flashed on a ZPB30A1 yet.**
+
 Open-source replacement firmware for the **ZHIYU ZPB30A1 60 W electronic load**
 (often sold as "60W electronic load" or "Electronic Load & Battery Tester"),
 written from scratch in C for the STM8S105K6 / STM8S005K6.
