@@ -106,7 +106,8 @@ Hardware limits that shape the feature set:
   over-temperature, temperature sensor fault, low 12 V supply.
 - Temperature-controlled fan.
 - Voltage and current calibration, coefficients in EEPROM.
-- SCPI interface with measurements and periodic logging.
+- SCPI interface with measurements and periodic logging (the PC polls,
+  `tools/battlog.py`).
 - Stored settings (`*SAV` / `*RCL`) in EEPROM.
 - The load never resumes after a power loss.
 
@@ -212,7 +213,9 @@ called by the firmware):
   simulated battery; on the Discovery the commands work, but the voltage
   reads 0 until the measurement exists, so `BATTery:STARt` is always
   refused and the battery test never switches the load on.
-  Still open: periodic logging, and the device glue (calling
+  Logging is done on the PC: `tools/battlog.py` polls `BATTery:FETCh?`
+  and writes CSV, so the firmware sends nothing unasked.
+  Still open: the device glue (calling
   `bt_update()` every 100 ms and switching the load from `bt_load_on()`)
   in Phase 3.
 

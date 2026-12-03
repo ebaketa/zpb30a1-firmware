@@ -172,6 +172,17 @@ Output only, no commands are accepted. Sources disagree:
 - Resumes running after power loss (possibly unsafe).
 - Unit fully dependent on an external 12 V supply.
 
+## Tools
+
+`tools/battlog.py` logs a battery test over the serial port: it can set up
+and start the test, then polls `BATTery:FETCh?` and writes CSV (time stamp,
+V, A, Ah, Wh, test time, state) until the test is done. Python 3 standard
+library only (Linux, macOS).
+
+    tools/battlog.py /dev/ttyACM1 -o cell1.csv --current 1 --cutoff 3.0 --start
+
+The `BATTery` commands are listed in `src/scpi_battery.h`.
+
 ## Next steps
 
 Done: toolchain (SDCC 4.5, stm8flash, ST-Link V1 on the STM8S-DISCOVERY),
