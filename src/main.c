@@ -1,6 +1,7 @@
 #include "adc.h"     /* ISR prototypes must be visible here for the vector table */
 #include "beep.h"
 #include "board.h"
+#include "display.h"
 #include "fan.h"
 #include "input.h"
 #include "load.h"
@@ -9,6 +10,7 @@
 #include "uart.h"
 
 extern uint8_t device_reset_cause;
+void device_init(void);
 void device_poll(void);
 
 void main(void)
@@ -28,6 +30,9 @@ void main(void)
     input_init();
     scpi_init();
     enable_interrupts();
+    watchdog_init();
+    display_init();             /* waits 50 ms for the TM1650s */
+    device_init();
 
     for (;;) {
         char c;
@@ -38,5 +43,7 @@ void main(void)
         scpi_poll(millis());
         beep_poll(millis());
         device_poll();
+        display_poll(millis());
+        watchdog_kick();
     }
 }

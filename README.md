@@ -185,10 +185,12 @@ Done since then, all verified on the Discovery: SCPI core on UART2 (also the
 test interface for the drivers), ADC, fan and load set-point PWM, buzzer,
 EEPROM with power-loss-safe records, encoder and buttons.
 
-1. TM1650 display driver.
-2. Verify the open questions in `PINOUT.md` and the schematic (Voltlog and
+The TM1650 display driver is written; it is verified on the ZPB30A1 once
+the STM8S105K6 is soldered in.
+
+1. Verify the open questions in `PINOUT.md` and the schematic (Voltlog and
    Reinhard Weiß versions; note PB3 → +12 V via 20 kΩ) on the real board.
-3. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
+2. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
 
 ## References
 

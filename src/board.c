@@ -25,6 +25,15 @@ void board_init_safe(void)
     PD_DDR |= FAN_PIN;
 }
 
+void watchdog_init(void)
+{
+    IWDG_KR = IWDG_KEY_ENABLE;      /* starts LSI and the watchdog */
+    IWDG_KR = IWDG_KEY_ACCESS;
+    IWDG_PR = 6;                    /* /256: 2 ms per count */
+    IWDG_RLR = 255;
+    IWDG_KR = IWDG_KEY_REFRESH;
+}
+
 /*
  * System clock: HSI 16 MHz, no prescaler (F_MASTER in board.h).
  * TODO: switch to HSE once the ZPB30A1 crystal frequency is confirmed.

@@ -131,7 +131,30 @@
 #define BTN_RUN_CR2    PC_CR2
 #define BTN_RUN_PIN    BIT(4)
 
+/* ---- Display (see PINOUT.md, tm1650.h) ---------------------------------- */
+
+/* PC5 SCL, PC6 SDA chip A (lower display, LEDs), PC7 SDA chip B (upper).
+ * On the STM8S-DISCOVERY these are CN2 pins 6, 9 and 10, not connected. */
+#define DISP_PORT_ODR   PC_ODR
+#define DISP_PORT_IDR   PC_IDR
+#define DISP_PORT_DDR   PC_DDR
+#define DISP_PORT_CR1   PC_CR1
+#define DISP_PORT_CR2   PC_CR2
+#define DISP_SCL_PIN    BIT(5)
+#define DISP_SDA_A_PIN  BIT(6)
+#define DISP_SDA_B_PIN  BIT(7)
+
+/* ---- Watchdog ----------------------------------------------------------- */
+
+/*
+ * Independent watchdog, about 1 s (LSI 128 kHz / 256, reload 255). The
+ * longest blocking operations (DIAG duty measurement, EEPROM records) take
+ * well under that. A watchdog reset leaves the load off like any reset.
+ */
+#define watchdog_kick()  (IWDG_KR = IWDG_KEY_REFRESH)
+
 void board_init_safe(void);
+void watchdog_init(void);
 void clock_init(void);
 
 #endif /* BOARD_H */

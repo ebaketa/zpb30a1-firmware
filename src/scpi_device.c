@@ -7,6 +7,7 @@
 #include "adc.h"
 #include "beep.h"
 #include "board.h"
+#include "display.h"
 #include "eeprom.h"
 #include "fan.h"
 #include "input.h"
@@ -46,6 +47,13 @@ static void diag_input_clear(void)
     for (i = 0; i < 4u; i++) {
         diag_count[i] = 0;
     }
+}
+
+/* Start-up screen: firmware version on the upper display. */
+void device_init(void)
+{
+    display_upper(FW_VERSION);
+    display_lower("---");
 }
 
 /* Called from the main loop: collect encoder steps and button events,
@@ -338,6 +346,57 @@ static void cmd_input(const scpi_params_t *p, uint8_t what)
     }
 }
 
+/*
+ * DIAG:DISPlay:TEXT "<upper>"[,"<lower>"]   text as font_render()
+ * DIAG:DISPlay:SEGMent <pos>,<bits>          raw segments: pos 0..3 upper,
+ *                                            4..6 lower, 7 LEDs
+ * DIAG:DISPlay:TEST                          all segments and LEDs on
+ * DIAG:DISPlay:BRIGhtness <1..8>, DIAG:DISPlay:BRIGhtness?
+ * DIAG:DISPlay[:STATe] ON|OFF
+ * DIAG:DISPlay:ACK?                          bit 0 chip A, bit 1 chip B
+ */
+static void cmd_display(const scpi_params_t *p, uint8_t what)
+{
+    int32_t a;
+    int32_t b;
+    uint8_t on;
+
+    switch (what) {
+    case 0:                                         /* TEXT */
+        display_upper(p->p[0].text);
+        if (p->count > 1) {
+            display_lower(p->p[1].text);
+        }
+        break;
+    case 1:                                         /* SEGMent */
+        if (scpi_param_number(&p->p[0], 0, 0, DISPLAY_POSITIONS - 1, &a)
+            && scpi_param_number(&p->p[1], 0, 0, 255, &b)) {
+            display_set_raw((uint8_t)a, (uint8_t)b);
+        }
+        break;
+    case 2:                                         /* TEST */
+        display_test();
+        break;
+    case 3:                                         /* BRIGhtness */
+        if (scpi_param_number(&p->p[0], 0, DISPLAY_BRIGHTNESS_MIN,
+                              DISPLAY_BRIGHTNESS_MAX, &a)) {
+            display_brightness((uint8_t)a);
+        }
+        break;
+    case 4:                                         /* BRIGhtness? */
+        scpi_out_int(display_get_brightness());
+        break;
+    case 5:                                         /* STATe */
+        if (scpi_param_bool(&p->p[0], &on)) {
+            display_enable(on);
+        }
+        break;
+    default:                                        /* ACK? */
+        scpi_out_int(display_ack());
+        break;
+    }
+}
+
 const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
@@ -365,6 +424,13 @@ const scpi_command_t scpi_device_commands[] = {
     { "DIAGnostic:INPut?",             cmd_input,         0, 0, 0 },
     { "DIAGnostic:INPut:RAW?",         cmd_input,         0, 0, 1 },
     { "DIAGnostic:INPut:CLEar",        cmd_input,         0, 0, 2 },
+    { "DIAGnostic:DISPlay:TEXT",       cmd_display,       1, 2, 0 },
+    { "DIAGnostic:DISPlay:SEGMent",    cmd_display,       2, 2, 1 },
+    { "DIAGnostic:DISPlay:TEST",       cmd_display,       0, 0, 2 },
+    { "DIAGnostic:DISPlay:BRIGhtness", cmd_display,       1, 1, 3 },
+    { "DIAGnostic:DISPlay:BRIGhtness?",cmd_display,       0, 0, 4 },
+    { "DIAGnostic:DISPlay[:STATe]",    cmd_display,       1, 1, 5 },
+    { "DIAGnostic:DISPlay:ACK?",       cmd_display,       0, 0, 6 },
 };
 
 const uint8_t scpi_device_command_count =

@@ -47,6 +47,7 @@ Measured:
 | Buzzer (TIM2_CH1, 100 Hz–10 kHz), `DIAG:BEEP` | 8981 B | 334 B |
 | EEPROM driver, NV records (two slots, CRC-8), `DIAG:EEPROM` | 10181 B | 338 B |
 | Encoder and buttons (1 ms sampling, debounce, short/long press), `DIAG:INPut` | 11073 B | 361 B |
+| TM1650 display driver, font, IWDG watchdog, `DIAG:DISPlay` | 12431 B | 377 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -152,16 +153,32 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    button on PG0, because PC3 belongs to the touch key there. The direction
    on the ZPB30A1 (`ENC_REVERSE`) and the pull-ups on PB4/PB5 are checked
    in Phase 2.
-8. TM1650 display driver (bit-banged).
+8. **Written, not yet verified:** TM1650 display driver. Both chips are
+   written in parallel on the shared SCL (PC5) with their own SDA (PC6,
+   PC7); the ACK of each chip is read back (`DIAG:DISPlay:ACK?`), and a
+   released SDA that does not return high is not counted as an ACK.
+   The buffer is resent on change and every 100 ms. 7-segment font with
+   host tests, `DIAG:DISPlay` commands (text, raw segments, all-on test,
+   brightness). There is no TM1650 module for the Discovery, so it was
+   only checked there without chips (no hang, no false ACK). The segment
+   order, which chip is the upper display and the LED bits are taken from
+   dev26th and are checked on the ZPB30A1 in Phase 2.
+   The IWDG watchdog (about 1 s) is enabled in the same step, because the
+   next build runs on the ZPB30A1; verified on the Discovery (no resets).
 
 ### Phase 2 – bring-up on the ZPB30A1
 
 1. Answer the open questions in [PINOUT.md](../PINOUT.md): crystal frequency,
    PD7, pull-ups on the encoder lines, divider ratios, NTC type.
-2. Switch the clock to HSE. First build on the board only measures and displays;
+2. Program the board (SWIM: PD1, NRST, GND; the ZPB30A1 powered from its own
+   12 V). The ST-Link of the Discovery needs SB1 and SB2 removed to program
+   an external board (UM0817, section 2.2.2), or a separate ST-Link is used.
+   Verify the display driver (`DIAG:DISPlay`), then the inputs on the real
+   encoder and Run button (direction, `ENC_REVERSE`).
+3. Switch the clock to HSE. First build on the board only measures and displays;
    the load stays off.
-3. Check the PWM path: measure the op-amp reference voltage with the load off.
-4. First load-on test: current-limited lab supply, low current.
+4. Check the PWM path: measure the op-amp reference voltage with the load off.
+5. First load-on test: current-limited lab supply, low current.
 
 ### Phase 3 – load core
 
@@ -181,6 +198,6 @@ finished.
 
 ## Open questions
 
-- Is a separate TM1650 module available for the Discovery? If not, the
-  display driver is tested on the ZPB30A1.
-- Is the STM8S105K6T6C already soldered on the ZPB30A1?
+- The STM8S105K6T6C for the ZPB30A1 has not arrived yet (2026-12-03).
+  Phase 2 starts when it is soldered. There is no TM1650 module for the
+  Discovery, so the display driver is tested on the ZPB30A1.
