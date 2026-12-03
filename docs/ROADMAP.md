@@ -51,6 +51,7 @@ Measured:
 | Ah/Wh/time counters and battery test state machine (not called yet) | 13798 B | 377 B |
 | `BATTery` SCPI subsystem (settings, control, results) | 15388 B | 423 B |
 | Protections logic (not called yet) | 16121 B | 423 B |
+| NTC conversion and fan control (not called yet) | 16389 B | 423 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -219,12 +220,20 @@ called by the firmware):
 - `protect.c`: protections with a delay per condition and latched
   faults: over-voltage (> 30.5 V, 50 ms), over-power backstop (> 66 W,
   500 ms), over-temperature (> 85 degC, 1 s, cleared below 75 degC),
-  temperature sensor fault (outside -25..150 degC, 1 s), 12 V supply
+  temperature sensor fault (outside -2..150 degC, 1 s), 12 V supply
   (< 10.0 V, 200 ms, cleared at 10.5 V), set current not reached (PC2
   low for 2 s with the load on). The 60 W power limit reduces the current
   set point (`prot_current_limit()`). Fault codes as on the stock display
   (`ouP`, `oPP`, `otP`, `Ert`, `Err6`, `Err3`). Thresholds other than
   30 V and 60 W are chosen, not taken from the stock firmware.
+- `ntc.c`: heatsink temperature with herm's linear formula; it covers
+  -3.6..152.4 degC only, so an open NTC reads -3.5 degC and is caught by
+  the sensor fault limit of -2 degC. To be checked on the board (NTC type,
+  divider, and whether herm's ADC scale matches `adc_read()`).
+- `fanctl.c`: fan off below 40 degC (on) / 35 degC (off), 30-100 %
+  linear from 40 to 75 degC, full above; 500 ms at full speed when the
+  fan starts; full speed when the sensor reading is invalid. The 30 %
+  minimum is a guess until the fan is tried.
   Still open: the device glue (calling
   `bt_update()` every 100 ms and switching the load from `bt_load_on()`)
   in Phase 3.

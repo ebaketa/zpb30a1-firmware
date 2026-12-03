@@ -52,8 +52,13 @@
 #define PROT_OTP_CLEAR_DC       750
 #define PROT_OTP_DELAY_MS       1000u
 
-/* Valid NTC range, 0.1 degC: an open NTC reads very cold, a short very hot. */
-#define PROT_TSENS_MIN_DC       (-250)
+/*
+ * Valid NTC range, 0.1 degC. With the conversion in ntc.h the reading
+ * cannot go below -3.6 degC (ADC full scale): an open NTC reads -3.5 degC
+ * and a shorted one 152.4 degC. Below -2.0 degC is therefore a sensor
+ * fault; the stock firmware also shows "Ert" for a too low temperature.
+ */
+#define PROT_TSENS_MIN_DC       (-20)
 #define PROT_TSENS_MAX_DC       1500
 #define PROT_TSENS_DELAY_MS     1000u
 
