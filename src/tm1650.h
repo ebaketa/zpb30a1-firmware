@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 /*
- * Two TM1650 LED drivers on one bit-banged 2-wire bus (see PINOUT.md):
+ * Two TM1650 LED drivers on one bit-banged 2-wire bus (see docs/PINOUTMAP.md):
  *
  *   PC5  SCL, shared, always driven by the MCU (push-pull)
  *   PC6  SDA of chip A: lower display (3 digits) and the LEDs

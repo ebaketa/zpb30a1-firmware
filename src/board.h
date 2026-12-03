@@ -70,7 +70,7 @@
 /* ADC reference: VDDA = 5 V on both boards (Discovery jumper set to 5 V). */
 #define VDDA_MV  5000u
 
-/* ---- Load control (see PINOUT.md) --------------------------------------- */
+/* ---- Load control (see docs/PINOUTMAP.md) ------------------------------- */
 
 /* PE5: load enable, active low. High = load off. */
 #define LOAD_EN_PIN    BIT(5)
@@ -86,7 +86,7 @@
  */
 #define FAN_PIN        BIT(0)
 
-/* ---- User input (see PINOUT.md) ---------------------------------------- */
+/* ---- User input (see docs/PINOUTMAP.md) --------------------------------- */
 
 /*
  * Encoder A on PB5, B on PB4 (STM8S-DISCOVERY: CN3 pins 5 and 6). These are
@@ -131,7 +131,7 @@
 #define BTN_RUN_CR2    PC_CR2
 #define BTN_RUN_PIN    BIT(4)
 
-/* ---- Display (see PINOUT.md, tm1650.h) ---------------------------------- */
+/* ---- Display (see docs/PINOUTMAP.md, tm1650.h) -------------------------- */
 
 /* PC5 SCL, PC6 SDA chip A (lower display, LEDs), PC7 SDA chip B (upper).
  * On the STM8S-DISCOVERY these are CN2 pins 6, 9 and 10, not connected. */

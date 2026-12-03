@@ -5,7 +5,7 @@
 #include "stm8s105.h"
 
 /*
- * ADC1 on AIN0..AIN3 (PB0..PB3), see PINOUT.md.
+ * ADC1 on AIN0..AIN3 (PB0..PB3), see docs/PINOUTMAP.md.
  *
  * The four channels are converted in scan mode, again and again, from the
  * end-of-conversion interrupt. Every ADC_SAMPLES scans the sums are published:

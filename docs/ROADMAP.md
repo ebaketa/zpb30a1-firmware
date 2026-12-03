@@ -2,7 +2,7 @@
 
 Development plan for the replacement firmware. The functional reference for the
 stock behaviour is [README.md](../README.md), the pin map is
-[PINOUT.md](../PINOUT.md).
+[PINOUTMAP.md](PINOUTMAP.md).
 
 ## Principles
 
@@ -187,7 +187,7 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
 
 ### Phase 2 – bring-up on the ZPB30A1
 
-1. Answer the open questions in [PINOUT.md](../PINOUT.md): crystal frequency,
+1. Answer the open questions in [PINOUTMAP.md](PINOUTMAP.md): crystal frequency,
    PD7, pull-ups on the encoder lines, divider ratios, NTC type.
 2. Program the board (SWIM: PD1, NRST, GND; the ZPB30A1 powered from its own
    12 V). The ST-Link of the Discovery needs SB1 and SB2 removed to program

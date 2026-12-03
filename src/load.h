@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 /*
- * Load control (see PINOUT.md and CLAUDE.md, safety rules):
+ * Load control (see docs/PINOUTMAP.md and CLAUDE.md, safety rules):
  *
  *   PC1 / TIM1_CH1  current set point: PWM -> RC filter -> op-amp reference
  *   PE5             load enable, active low (high = load off)

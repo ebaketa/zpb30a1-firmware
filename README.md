@@ -186,7 +186,7 @@ All SCPI commands are listed in [docs/SCPIMAP.md](docs/SCPIMAP.md).
 ## Next steps
 
 Done: toolchain (SDCC 4.5, stm8flash, ST-Link V1 on the STM8S-DISCOVERY),
-project skeleton, first pin map (`PINOUT.md`), and a first Discovery test
+project skeleton, first pin map (`docs/PINOUTMAP.md`), and a first Discovery test
 (HSI 16 MHz, TIM4 1 ms systick, LED blink, UART2 115200 with interrupt RX).
 
 The feature set (MVP) and the development phases are in
@@ -199,7 +199,7 @@ EEPROM with power-loss-safe records, encoder and buttons.
 The TM1650 display driver is written; it is verified on the ZPB30A1 once
 the STM8S105K6 is soldered in.
 
-1. Verify the open questions in `PINOUT.md` and the schematic (Voltlog and
+1. Verify the open questions in `docs/PINOUTMAP.md` and the schematic (Voltlog and
    Reinhard Weiß versions; note PB3 → +12 V via 20 kΩ) on the real board.
 2. Switch the clock to HSE once the crystal on the ZPB30A1 is checked.
 

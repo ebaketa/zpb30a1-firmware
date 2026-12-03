@@ -9,7 +9,7 @@ electronic load**. Status: Phase 1 drivers (see `docs/ROADMAP.md`) working on th
 
 - `README.md`: documents the **stock firmware** behaviour (specs, UI, Fun1/Fun2,
   error codes, shortcomings). It is the functional reference.
-- `PINOUT.md`: MCU pin table and functions, plus the open questions to verify on the board.
+- `docs/PINOUTMAP.md`: MCU pin table and functions, plus the open questions to verify on the board.
 
 ## Hardware decisions
 
@@ -86,4 +86,4 @@ driver and the IWDG watchdog are written but the display is not verified yet
 1. Waiting for the STM8S105K6T6C (not arrived as of 2026-12-03).
 2. Bring-up on the ZPB30A1 (Phase 2): programming (Discovery ST-Link needs
    SB1/SB2 removed, or a separate ST-Link), verify the display and the
-   inputs, open questions in `PINOUT.md`, then switch the clock to HSE.
+   inputs, open questions in `docs/PINOUTMAP.md`, then switch the clock to HSE.
