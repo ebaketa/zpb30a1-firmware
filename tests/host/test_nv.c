@@ -64,7 +64,7 @@ typedef struct {
     uint8_t c[5];
 } rec_t;
 
-static const nv_record_t rec = { 10, sizeof(rec_t), 0x42 };
+static const nv_record_t rec = { 10, sizeof(rec_t), 0x42, 0 };
 
 static rec_t make(int32_t a)
 {
@@ -185,6 +185,54 @@ static void test_layout_change(void)
     CHECK(nv_load(&other, &got) == 0);
 }
 
+static void test_single(void)
+{
+    nv_record_t one = { 20, sizeof(rec_t), 0x44, 1 };
+    rec_t a = make(11), b = make(12), got;
+    long n;
+    int saw_old = 0, saw_none = 0, saw_new = 0;
+    int i;
+
+    memset(mem, 0, sizeof mem);
+    got = make(0);
+    CHECK(nv_load(&one, &got) == 0);
+    CHECK(nv_save(&one, &a));
+    CHECK(nv_load(&one, &got) == 1 && same(&got, &a));
+    CHECK(nv_save(&one, &b));
+    CHECK(nv_load(&one, &got) == 1 && same(&got, &b));
+
+    /* Only NV_SLOT_SIZE bytes are used. */
+    for (i = 0; i < (int)SIM_SIZE; i++) {
+        if (i < 20 || i >= 20 + NV_SLOT_SIZE(sizeof(rec_t))) {
+            CHECK(mem[i] == 0);
+        }
+    }
+
+    /* Unchanged data writes nothing. */
+    byte_writes = 0;
+    CHECK(nv_save(&one, &b));
+    CHECK(byte_writes == 0);
+
+    /* Power loss: old, new or empty, never wrong data. */
+    for (n = 0; n < 40; n++) {
+        memset(mem, 0xFF, sizeof mem);
+        writes_left = -1;
+        CHECK(nv_save(&one, &a));
+        writes_left = n;
+        (void)nv_save(&one, &b);
+        writes_left = -1;
+        got = make(0);
+        if (nv_load(&one, &got)) {
+            CHECK(same(&got, &a) || same(&got, &b));
+            saw_old |= same(&got, &a);
+            saw_new |= same(&got, &b);
+        } else {
+            saw_none = 1;
+        }
+    }
+    CHECK(saw_old && saw_none && saw_new);
+}
+
 int main(void)
 {
     test_blank(0x00);
@@ -193,6 +241,7 @@ int main(void)
     test_power_loss();
     test_corruption();
     test_layout_change();
+    test_single();
     printf("test_nv: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

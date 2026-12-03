@@ -106,9 +106,10 @@ HOST_BT   := build/host/test_battest
 HOST_BSCPI := build/host/test_scpi_battery
 HOST_PROT := build/host/test_protect
 HOST_FAN  := build/host/test_fanctl
+HOST_STORE := build/host/test_store128 build/host/test_store1k
 HOST_FLAGS := -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined
 
-test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $(HOST_PROT) $(HOST_FAN)
+test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $(HOST_PROT) $(HOST_FAN) $(HOST_STORE)
 	$(HOST_TEST)
 	$(HOST_NV)
 	$(HOST_IN)
@@ -117,6 +118,8 @@ test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $
 	$(HOST_BSCPI)
 	$(HOST_PROT)
 	$(HOST_FAN)
+	build/host/test_store128
+	build/host/test_store1k
 
 $(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
 	mkdir -p build/host
@@ -151,6 +154,16 @@ FAN_SRCS := $(SRC_DIR)/fanctl.c $(SRC_DIR)/ntc.c
 $(HOST_FAN): tests/host/test_fanctl.c $(FAN_SRCS) $(SRC_DIR)/fanctl.h $(SRC_DIR)/ntc.h $(SRC_DIR)/protect.h Makefile
 	mkdir -p build/host
 	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_fanctl.c $(FAN_SRCS)
+
+STORE_SRCS := tests/host/test_store.c $(SRC_DIR)/store.c $(SRC_DIR)/nv.c
+STORE_DEPS := $(STORE_SRCS) $(SRC_DIR)/store.h $(SRC_DIR)/nv.h $(SRC_DIR)/eeprom.h \
+              $(SRC_DIR)/scpi_battery.h $(SRC_DIR)/battest.h Makefile
+build/host/test_store128: $(STORE_DEPS)
+	mkdir -p build/host
+	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=128u -I$(SRC_DIR) -o $@ $(STORE_SRCS)
+build/host/test_store1k: $(STORE_DEPS)
+	mkdir -p build/host
+	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=1024u -I$(SRC_DIR) -o $@ $(STORE_SRCS)
 
 clean:
 	rm -rf build

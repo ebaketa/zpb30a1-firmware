@@ -6,12 +6,14 @@
 static uint16_t rec_off;
 static uint8_t rec_len;
 static uint8_t rec_id;
+static uint8_t rec_single;
 
 static void select(const nv_record_t *r)
 {
     rec_off = r->off;
     rec_len = r->len;
     rec_id = r->id;
+    rec_single = r->single;
 }
 
 static uint16_t slot_off(uint8_t which)
@@ -54,7 +56,13 @@ static uint8_t newest(uint8_t *seq)
 {
     uint8_t seq_a, seq_b;
     uint8_t ok_a = slot_valid(slot_off(1), &seq_a);
-    uint8_t ok_b = slot_valid(slot_off(2), &seq_b);
+    uint8_t ok_b;
+
+    if (rec_single) {
+        *seq = seq_a;
+        return ok_a;
+    }
+    ok_b = slot_valid(slot_off(2), &seq_b);
 
     /* With both valid, B is newer if it is ahead of A by 1..127. */
     if (ok_b && (!ok_a || (uint8_t)(seq_b - seq_a - 1u) < 127u)) {
@@ -103,7 +111,7 @@ uint8_t nv_save(const nv_record_t *r, const void *data)
     } else {
         seq = 0;
     }
-    slot = slot_off((which == 1u) ? 2u : 1u);
+    slot = slot_off((which == 1u && !rec_single) ? 2u : 1u);
 
     /* Payload first, then seq and crc, so a torn write never verifies. */
     if (!eeprom_write(slot, data, rec_len)) {

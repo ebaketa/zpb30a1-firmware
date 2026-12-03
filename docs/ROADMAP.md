@@ -52,12 +52,25 @@ Measured:
 | `BATTery` SCPI subsystem (settings, control, results) | 15388 B | 423 B |
 | Protections logic (not called yet) | 16121 B | 423 B |
 | NTC conversion and fan control (not called yet) | 16389 B | 423 B |
+| EEPROM layout, single-slot NV records, `*SAV` / `*RCL` | 17669 B | 465 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
 EEPROM: settings, calibration and `*SAV` slots must fit **128 B**, so the
 firmware also runs on an STM8S005K6 (`BOARD=zpb30a1_s005`). The STM8S105K6
-has 1 KB.
+has 1 KB. Layout (`src/store.h`):
+
+| Offset | Size | Content |
+|---|---|---|
+| 0 | 36 B | calibration: 4 channels, gain and offset (16 bit each), two slots |
+| 36 | 40 B | power-on settings (mode, beep, brightness, Fun1, battery test), two slots |
+| 76 | 20 B each | `*SAV` memories 1..N, one slot each: N = 2 (128 B), 9 (1 KB) |
+| end − 12 | 12 B | reserved for the `DIAG:EEPROM:TEST` record |
+
+Payloads are packed little endian byte by byte; the battery test limits
+are stored in 24 bits. A power loss during `*SAV` can leave that memory
+empty, never with wrong data; calibration and settings keep the previous
+copy.
 
 ### SCPI interface
 
@@ -145,8 +158,8 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    counter and CRC-8, so a power loss during a save keeps the previous copy.
    Host tests (`make test`) simulate a power loss after every byte. Verified
    on the Discovery with `DIAG:EEPROM`, including a power cycle. About 3–6 ms
-   per changed byte. The layout of calibration, settings and `*SAV` slots
-   is fixed in Phases 3 and 4, once their contents are known.
+   per changed byte. The layout is fixed in `src/store.h` (see the flash
+   budget section above).
 7. **Done:** encoder and buttons. All inputs are sampled in the 1 ms TIM4
    interrupt instead of EXTI: the quadrature decoder (transition table,
    one count per detent when the encoder returns to rest) cancels contact
@@ -234,6 +247,12 @@ called by the firmware):
   linear from 40 to 75 degC, full above; 500 ms at full speed when the
   fan starts; full speed when the sensor reading is invalid. The 30 %
   minimum is a guess until the fan is tried.
+- `store.c`: EEPROM layout, settings and calibration records, `*SAV` /
+  `*RCL` (memories 1..2 on the STM8S005, 1..9 on the STM8S105). Host tests
+  for 128 B and 1 KB; verified on the Discovery (`*SAV`, `*RCL`, recall
+  after a reset, -314 for an empty memory). The power-on settings are read
+  at start-up; writing them is left to the user interface. The meaning of
+  the calibration gain and offset is defined in Phase 3.
   Still open: the device glue (calling
   `bt_update()` every 100 ms and switching the load from `bt_load_on()`)
   in Phase 3.

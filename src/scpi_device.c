@@ -15,6 +15,7 @@
 #include "nv.h"
 #include "scpi.h"
 #include "scpi_battery.h"
+#include "store.h"
 #include "systick.h"
 #include "uart.h"
 
@@ -65,10 +66,71 @@ uint16_t battery_port_current_ma(void)
     return 0;                   /* TODO: set point while in regulation */
 }
 
-/* Start-up screen: firmware version on the upper display. */
+/* ---- Settings and *SAV / *RCL -------------------------------------------- */
+
+static void eeprom_error(void);
+
+/* Settings that have no live owner yet (Fun1, mode, beep): kept here. */
+static settings_t live;
+
+/* Collect the current settings from their owners. */
+static void settings_gather(settings_t *s)
+{
+    *s = live;
+    s->bt = battery.cfg;
+    s->brightness = display_get_brightness();
+}
+
+static void settings_apply(const settings_t *s)
+{
+    live = *s;
+    battery.cfg = s->bt;
+    display_brightness(s->brightness);
+}
+
+/*
+ * *SAV <n>, *RCL <n>: memories 1..store_slots() (2 on the STM8S005,
+ * 9 on the STM8S105). *RCL is refused while a battery test runs or is
+ * paused, and an empty memory gives -314. The power-on settings record is
+ * written by the user interface later; here it is only read at start-up.
+ */
+static void cmd_sav_rcl(const scpi_params_t *p, uint8_t recall)
+{
+    int32_t n;
+    settings_t s;
+
+    if (!scpi_param_number(&p->p[0], 0, 1, store_slots(), &n)) {
+        return;
+    }
+    if (!recall) {
+        settings_gather(&s);
+        if (!store_slot_save((uint8_t)n, &s)) {
+            eeprom_error();
+        }
+        return;
+    }
+    if (battery.state == BT_RUNNING || battery.state == BT_PAUSED) {
+        scpi_push_error(SCPI_ERR_SETTINGS_CONFLICT,
+                        "Settings conflict;Not allowed in this test state");
+        return;
+    }
+    if (!store_slot_recall((uint8_t)n, &s)) {
+        scpi_push_error(SCPI_ERR_SAVE_RECALL_LOST, "Save/recall memory lost");
+        return;
+    }
+    settings_apply(&s);
+}
+
+/* Start-up: defaults, then the stored power-on settings if valid. The
+ * load stays off whatever was stored. */
 void device_init(void)
 {
+    settings_t s;
+
     scpi_battery_reset();
+    store_settings_defaults(&s);
+    (void)store_settings_load(&s);
+    settings_apply(&s);
     display_upper(FW_VERSION);
     display_lower("---");
 }
@@ -106,6 +168,8 @@ void scpi_device_reset(void)
     beep_stop();
     diag_input_clear();
     scpi_battery_reset();
+    store_settings_defaults(&live);
+    display_brightness(live.brightness);
 }
 
 /* ---- DIAGnostic --------------------------------------------------------- */
@@ -285,10 +349,11 @@ static void cmd_beep_misc(const scpi_params_t *p, uint8_t what)
  * DIAG:EEPROM:BYTE <offset>,<value>, DIAG:EEPROM:BYTE? <offset>
  * DIAG:EEPROM:TEST <value>   save a 32-bit test record (two slots, CRC)
  * DIAG:EEPROM:TEST?          "<value>,<slot>"; slot 0 = no valid copy
- * The test record uses the last NV_PAIR_SIZE(4) bytes of the EEPROM.
+ * The test record uses the last NV_PAIR_SIZE(4) bytes of the EEPROM, the
+ * area left free by the layout in store.h (STORE_RESERVED).
  */
 static const nv_record_t test_rec = {
-    EEPROM_SIZE - NV_PAIR_SIZE(sizeof(int32_t)), sizeof(int32_t), 0xD1u
+    EEPROM_SIZE - NV_PAIR_SIZE(sizeof(int32_t)), sizeof(int32_t), 0xD1u, 0
 };
 
 static void eeprom_error(void)
@@ -416,6 +481,8 @@ static void cmd_display(const scpi_params_t *p, uint8_t what)
 }
 
 const scpi_command_t scpi_device_commands[] = {
+    { "*SAV",                          cmd_sav_rcl,       1, 1, 0 },
+    { "*RCL",                          cmd_sav_rcl,       1, 1, 1 },
     SCPI_BATTERY_COMMANDS
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
