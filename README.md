@@ -214,3 +214,11 @@ the STM8S105K6 is soldered in.
 - Open firmwares: https://github.com/herm/ZPB30A1_Firmware, https://github.com/dev26th/electronic_load
 - STM8S-DISCOVERY user manual (dev board): UM0817,
   https://www.st.com/resource/en/user_manual/um0817-stm8sdiscovery-stmicroelectronics.pdf
+
+## License
+
+MIT, see [LICENSE](LICENSE). The firmware is written from scratch; the
+other ZPB30A1 firmwares listed above were used as references only, and no
+code was copied from them. The software comes without any warranty: it
+controls a load of up to 60 W, so test it with care (see the safety notes
+in `docs/ROADMAP.md`).
