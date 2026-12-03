@@ -50,6 +50,7 @@ Measured:
 | TM1650 display driver, font, IWDG watchdog, `DIAG:DISPlay` | 12431 B | 377 B |
 | Ah/Wh/time counters and battery test state machine (not called yet) | 13798 B | 377 B |
 | `BATTery` SCPI subsystem (settings, control, results) | 15388 B | 423 B |
+| Protections logic (not called yet) | 16121 B | 423 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -215,6 +216,15 @@ called by the firmware):
   refused and the battery test never switches the load on.
   Logging is done on the PC: `tools/battlog.py` polls `BATTery:FETCh?`
   and writes CSV, so the firmware sends nothing unasked.
+- `protect.c`: protections with a delay per condition and latched
+  faults: over-voltage (> 30.5 V, 50 ms), over-power backstop (> 66 W,
+  500 ms), over-temperature (> 85 degC, 1 s, cleared below 75 degC),
+  temperature sensor fault (outside -25..150 degC, 1 s), 12 V supply
+  (< 10.0 V, 200 ms, cleared at 10.5 V), set current not reached (PC2
+  low for 2 s with the load on). The 60 W power limit reduces the current
+  set point (`prot_current_limit()`). Fault codes as on the stock display
+  (`ouP`, `oPP`, `otP`, `Ert`, `Err6`, `Err3`). Thresholds other than
+  30 V and 60 W are chosen, not taken from the stock firmware.
   Still open: the device glue (calling
   `bt_update()` every 100 ms and switching the load from `bt_load_on()`)
   in Phase 3.
