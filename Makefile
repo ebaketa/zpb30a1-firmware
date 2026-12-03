@@ -107,9 +107,10 @@ HOST_BSCPI := build/host/test_scpi_battery
 HOST_PROT := build/host/test_protect
 HOST_FAN  := build/host/test_fanctl
 HOST_STORE := build/host/test_store128 build/host/test_store1k
+HOST_UI   := build/host/test_ui
 HOST_FLAGS := -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined
 
-test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $(HOST_PROT) $(HOST_FAN) $(HOST_STORE)
+test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $(HOST_PROT) $(HOST_FAN) $(HOST_STORE) $(HOST_UI)
 	$(HOST_TEST)
 	$(HOST_NV)
 	$(HOST_IN)
@@ -120,6 +121,7 @@ test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $
 	$(HOST_FAN)
 	build/host/test_store128
 	build/host/test_store1k
+	$(HOST_UI)
 
 $(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
 	mkdir -p build/host
@@ -164,6 +166,11 @@ build/host/test_store128: $(STORE_DEPS)
 build/host/test_store1k: $(STORE_DEPS)
 	mkdir -p build/host
 	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=1024u -I$(SRC_DIR) -o $@ $(STORE_SRCS)
+
+UI_SRCS := $(SRC_DIR)/ui.c $(SRC_DIR)/display_font.c $(SRC_DIR)/protect.c $(BT_SRCS)
+$(HOST_UI): tests/host/test_ui.c $(UI_SRCS) $(HDRS) Makefile
+	mkdir -p build/host
+	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=128u -I$(SRC_DIR) -o $@ tests/host/test_ui.c $(UI_SRCS)
 
 clean:
 	rm -rf build

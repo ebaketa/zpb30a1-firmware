@@ -49,7 +49,7 @@ electronic load**. Status: Phase 1 drivers (see `docs/ROADMAP.md`) working on th
   size of object"). Use plain constants instead of shifts in such expressions.
 - Makefile: `BOARD=zpb30a1|zpb30a1_s005|disco` selects board and MCU; targets
   `all`, `all-boards`, `size`, `flash`, `flash-disco`, `test` (host tests with
-  gcc: SCPI core, NV records, encoder and button logic, display font, counters and battery test, BATTery SCPI commands, protections, NTC and fan control, EEPROM layout), `clean`. Optimise for size (`--opt-code-size`).
+  gcc: SCPI core, NV records, encoder and button logic, display font, counters and battery test, BATTery SCPI commands, protections, NTC and fan control, EEPROM layout, user interface), `clean`. Optimise for size (`--opt-code-size`).
 - Editor support: generate `compile_commands.json` with `bear -- make` for clangd.
 
 ## Safety rules for firmware code

@@ -53,6 +53,7 @@ Measured:
 | Protections logic (not called yet) | 16121 B | 423 B |
 | NTC conversion and fan control (not called yet) | 16389 B | 423 B |
 | EEPROM layout, single-slot NV records, `*SAV` / `*RCL` | 17669 B | 465 B |
+| User interface logic (not called yet) | 20908 B | 465 B |
 
 The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
@@ -253,6 +254,19 @@ called by the firmware):
   after a reset, -314 for an empty memory). The power-on settings are read
   at start-up; writing them is left to the user interface. The meaning of
   the calibration gain and offset is defined in Phase 3.
+- `ui.c`: front panel user interface (controls in `src/ui.h`). Fun1:
+  measured voltage and set current, digit-wise editing of the current
+  (0.1 A / 0.01 A) and the low-voltage alarm (1 V / 0.1 V) with a blinking
+  digit, Run toggles the load, the alarm beeps but keeps the load on (as
+  stock). Fun2: V / Ah / Wh rotation with LEDs while running, pause and
+  resume, long Run cancels and clears, alarm at the end until a press,
+  results browsable with the encoder, `Err2` when the start is refused.
+  Setup menu (Run held at power-up, or a long encoder press while idle):
+  `Fun1`/`Fun2`, `bEon`/`bEoF`, brightness. Faults show the stock code and
+  a press asks to clear them. Settings are saved 5 s after the last
+  change, at once when leaving the menu. A test started over SCPI shows
+  the battery screen in either mode. Battery test limits (time, Ah, Wh)
+  are set over SCPI only.
   Still open: the device glue (calling
   `bt_update()` every 100 ms and switching the load from `bt_load_on()`)
   in Phase 3.
