@@ -2,8 +2,6 @@
 #include "beep.h"
 #include "systick.h"
 
-#define BEEP_PIN   BIT(4)           /* PD4 */
-
 /* Timer clock F_MASTER / 16 (1 MHz at 16 MHz): 100 Hz needs 10000 counts,
  * 10 kHz needs 100, both fit the 16-bit counter. */
 #define BEEP_PSC   4u
@@ -78,4 +76,9 @@ void beep_poll(uint32_t now_ms)
 uint8_t beep_active(void)
 {
     return active;
+}
+
+uint16_t beep_measure_duty(void)
+{
+    return board_sample_duty(&PD_IDR, BEEP_PIN);
 }

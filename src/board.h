@@ -86,6 +86,11 @@
  */
 #define FAN_PIN        BIT(0)
 
+/* ---- Buzzer ------------------------------------------------------------- */
+
+/* PD4: TIM2_CH1 square wave to the passive buzzer. */
+#define BEEP_PIN       BIT(4)
+
 /* ---- User input (see docs/PINOUTMAP.md) --------------------------------- */
 
 /*
@@ -156,5 +161,12 @@
 void board_init_safe(void);
 void watchdog_init(void);
 void clock_init(void);
+
+/*
+ * Estimate the duty cycle of an input pin by sampling its IDR register at
+ * pseudo-random intervals. Blocks for about 50 ms. Returns 0..1000 (0.1 %).
+ * For diagnostics; drivers wrap it for their own pins.
+ */
+uint16_t board_sample_duty(volatile uint8_t *idr, uint8_t mask);
 
 #endif /* BOARD_H */

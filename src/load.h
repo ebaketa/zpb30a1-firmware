@@ -40,4 +40,7 @@ uint8_t load_is_enabled(void);
 /* PC2: 1 while the op-amp keeps the set current. */
 uint8_t load_in_regulation(void);
 
+/* Measured duty cycle on PC1, 0..1000 (0.1 %). Blocks for about 50 ms. */
+uint16_t load_measure_duty(void);
+
 #endif /* LOAD_H */

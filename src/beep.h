@@ -22,5 +22,7 @@ void beep_stop(void);
 /* Call from the main loop. */
 void beep_poll(uint32_t now_ms);
 uint8_t beep_active(void);
+/* Measured duty cycle on PD4, 0..1000 (0.1 %). Blocks for about 50 ms. */
+uint16_t beep_measure_duty(void);
 
 #endif /* BEEP_H */

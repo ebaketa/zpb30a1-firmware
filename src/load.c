@@ -75,3 +75,8 @@ uint8_t load_in_regulation(void)
     return (PC_IDR & LOAD_REG_PIN) ? 1 : 0;
 }
 
+
+uint16_t load_measure_duty(void)
+{
+    return board_sample_duty(&PC_IDR, LOAD_PWM_PIN);
+}

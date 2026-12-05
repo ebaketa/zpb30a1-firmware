@@ -174,34 +174,6 @@ void scpi_device_reset(void)
 
 /* ---- DIAGnostic --------------------------------------------------------- */
 
-#define DUTY_SAMPLES  10000u
-
-/*
- * Estimate the duty cycle of a pin by sampling its input register at
- * pseudo-random intervals, so the samples do not lock to the signal period.
- * Takes about 50 ms. Returns 0..1000 (0.1 %).
- */
-static uint16_t sample_duty(volatile uint8_t *idr, uint8_t mask)
-{
-    uint16_t lfsr = 0xACE1u;
-    uint16_t high = 0;
-    uint16_t n;
-
-    for (n = 0; n < DUTY_SAMPLES; n++) {
-        volatile uint8_t d = (uint8_t)(lfsr & 0x1Fu);
-
-        while (d--) {
-            /* random delay */
-        }
-        if (*idr & mask) {
-            high++;
-        }
-        /* 16-bit Galois LFSR, taps 16 14 13 11 */
-        lfsr = (uint16_t)((lfsr >> 1) ^ ((lfsr & 1u) ? 0xB400u : 0u));
-    }
-    return (uint16_t)(((uint32_t)high * 1000u + DUTY_SAMPLES / 2u) / DUTY_SAMPLES);
-}
-
 static void cmd_uptime_q(const scpi_params_t *p, uint8_t arg)
 {
     (void)p;
@@ -289,7 +261,7 @@ static void cmd_load_q(const scpi_params_t *p, uint8_t what)
     if (what == 0) {
         scpi_out_int(load_get_pwm());
     } else if (what == 1) {
-        scpi_out_fixed(sample_duty(&PC_IDR, LOAD_PWM_PIN), 1);
+        scpi_out_fixed(load_measure_duty(), 1);
     } else if (what == 2) {
         scpi_out_int(load_is_enabled());
     } else {
@@ -340,7 +312,7 @@ static void cmd_beep_misc(const scpi_params_t *p, uint8_t what)
     } else if (what == 1) {
         scpi_out_int(beep_active());
     } else {
-        scpi_out_fixed(sample_duty(&PD_IDR, BIT(4)), 1);
+        scpi_out_fixed(beep_measure_duty(), 1);
     }
 }
 
