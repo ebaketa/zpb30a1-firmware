@@ -46,15 +46,33 @@ STM8FLASH := stm8flash
 PROGRAMMER ?= stlink
 DEVICE_SERIAL ?= 000
 
-SRC_DIR   := src
+# Layers (like the BTDL firmware), each may only use the ones below it:
+#
+#   firmware/src/main.c       entry point, calls the application
+#   firmware/app/             application: main loop, UI, SCPI device commands
+#   firmware/protocol/scpi/   SCPI core, no hardware
+#   firmware/drivers/         device logic on top of the HAL, no registers
+#   firmware/hal/             hardware interface: declarations only
+#   firmware/ports/$(PORT)/   HAL implementation: registers, pins, ISRs
+#
+# The host tests get every include path except the port's, so a hardware
+# independent module that reaches for registers fails to build there.
+FW_DIR    := firmware
+PORT      := stm8s105
+LAYERS    := src app protocol/scpi drivers hal
+PORT_DIR  := $(FW_DIR)/ports/$(PORT)
+SRC_DIRS  := $(addprefix $(FW_DIR)/,$(LAYERS)) $(PORT_DIR)
+TEST_DIR  := $(FW_DIR)/test/host
 BUILD_DIR := build/$(BOARD)
 
-SRCS := $(wildcard $(SRC_DIR)/*.c)
-HDRS := $(wildcard $(SRC_DIR)/*.h)
-RELS := $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.rel,$(SRCS))
+SRCS := $(foreach d,$(SRC_DIRS),$(wildcard $(d)/*.c))
+HDRS := $(foreach d,$(SRC_DIRS),$(wildcard $(d)/*.h))
+RELS := $(addprefix $(BUILD_DIR)/,$(notdir $(SRCS:.c=.rel)))
 IHX  := $(BUILD_DIR)/$(TARGET).ihx
+vpath %.c $(SRC_DIRS)
 
-CFLAGS  := -mstm8 --std-c11 --opt-code-size -D$(BOARD_DEF) -D$(MCU_DEF) -I$(SRC_DIR) \
+INC_FW   := $(addprefix -I$(FW_DIR)/,$(LAYERS))
+CFLAGS  := -mstm8 --std-c11 --opt-code-size -D$(BOARD_DEF) -D$(MCU_DEF) $(INC_FW) -I$(PORT_DIR) \
            -DDEVICE_SERIAL='"$(DEVICE_SERIAL)"'
 LDFLAGS := -mstm8 --out-fmt-ihx
 
@@ -75,7 +93,7 @@ $(BUILD_DIR):
 $(IHX): $(RELS) | $(BUILD_DIR)
 	$(CC) $(LDFLAGS) -o $@ $(BUILD_DIR)/main.rel $(filter-out $(BUILD_DIR)/main.rel,$(RELS))
 
-$(BUILD_DIR)/%.rel: $(SRC_DIR)/%.c $(HDRS) Makefile | $(BUILD_DIR)
+$(BUILD_DIR)/%.rel: %.c $(HDRS) Makefile | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 # Flash usage = sum of data bytes in the Intel HEX file.
@@ -97,7 +115,11 @@ flash-disco:
 
 # Hardware-independent modules, tested on the PC with gcc.
 HOST_CC   := gcc
-HOST_SRCS := $(SRC_DIR)/scpi.c $(SRC_DIR)/scpi_status.c $(SRC_DIR)/scpi_common.c
+APP_DIR   := $(FW_DIR)/app
+DRV_DIR   := $(FW_DIR)/drivers
+HAL_DIR   := $(FW_DIR)/hal
+SCPI_DIR  := $(FW_DIR)/protocol/scpi
+HOST_SRCS := $(SCPI_DIR)/scpi.c $(SCPI_DIR)/scpi_status.c $(SCPI_DIR)/scpi_common.c
 HOST_TEST := build/host/test_scpi
 HOST_NV   := build/host/test_nv
 HOST_IN   := build/host/test_input
@@ -123,54 +145,54 @@ test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $
 	build/host/test_store1k
 	$(HOST_UI)
 
-$(HOST_TEST): tests/host/test_scpi.c $(HOST_SRCS) $(SRC_DIR)/scpi.h Makefile
+$(HOST_TEST): $(TEST_DIR)/test_scpi.c $(HOST_SRCS) $(SCPI_DIR)/scpi.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_scpi.c $(HOST_SRCS)
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_scpi.c $(HOST_SRCS)
 
-$(HOST_NV): tests/host/test_nv.c $(SRC_DIR)/nv.c $(SRC_DIR)/nv.h $(SRC_DIR)/eeprom.h Makefile
+$(HOST_NV): $(TEST_DIR)/test_nv.c $(DRV_DIR)/nv.c $(DRV_DIR)/nv.h $(HAL_DIR)/eeprom.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_nv.c $(SRC_DIR)/nv.c
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_nv.c $(DRV_DIR)/nv.c
 
-$(HOST_IN): tests/host/test_input.c $(SRC_DIR)/input_core.c $(SRC_DIR)/input_core.h Makefile
+$(HOST_IN): $(TEST_DIR)/test_input.c $(DRV_DIR)/input_core.c $(DRV_DIR)/input_core.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_input.c $(SRC_DIR)/input_core.c
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_input.c $(DRV_DIR)/input_core.c
 
-$(HOST_DISP): tests/host/test_display.c $(SRC_DIR)/display_font.c $(SRC_DIR)/display_font.h Makefile
+$(HOST_DISP): $(TEST_DIR)/test_display.c $(DRV_DIR)/display_font.c $(DRV_DIR)/display_font.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_display.c $(SRC_DIR)/display_font.c
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_display.c $(DRV_DIR)/display_font.c
 
-BT_SRCS := $(SRC_DIR)/battest.c $(SRC_DIR)/counters.c
-$(HOST_BT): tests/host/test_battest.c $(BT_SRCS) $(SRC_DIR)/battest.h $(SRC_DIR)/counters.h Makefile
+BT_SRCS := $(APP_DIR)/battest.c $(APP_DIR)/counters.c
+$(HOST_BT): $(TEST_DIR)/test_battest.c $(BT_SRCS) $(APP_DIR)/battest.h $(APP_DIR)/counters.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_battest.c $(BT_SRCS)
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_battest.c $(BT_SRCS)
 
-$(HOST_BSCPI): tests/host/test_scpi_battery.c $(HOST_SRCS) $(BT_SRCS) $(SRC_DIR)/scpi_battery.c $(SRC_DIR)/scpi_battery.h $(SRC_DIR)/scpi.h $(SRC_DIR)/battest.h Makefile
+$(HOST_BSCPI): $(TEST_DIR)/test_scpi_battery.c $(HOST_SRCS) $(BT_SRCS) $(APP_DIR)/scpi_battery.c $(APP_DIR)/scpi_battery.h $(SCPI_DIR)/scpi.h $(APP_DIR)/battest.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_scpi_battery.c $(HOST_SRCS) $(BT_SRCS) $(SRC_DIR)/scpi_battery.c
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_scpi_battery.c $(HOST_SRCS) $(BT_SRCS) $(APP_DIR)/scpi_battery.c
 
-$(HOST_PROT): tests/host/test_protect.c $(SRC_DIR)/protect.c $(SRC_DIR)/protect.h Makefile
+$(HOST_PROT): $(TEST_DIR)/test_protect.c $(APP_DIR)/protect.c $(APP_DIR)/protect.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_protect.c $(SRC_DIR)/protect.c
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_protect.c $(APP_DIR)/protect.c
 
-FAN_SRCS := $(SRC_DIR)/fanctl.c $(SRC_DIR)/ntc.c
-$(HOST_FAN): tests/host/test_fanctl.c $(FAN_SRCS) $(SRC_DIR)/fanctl.h $(SRC_DIR)/ntc.h $(SRC_DIR)/protect.h Makefile
+FAN_SRCS := $(APP_DIR)/fanctl.c $(DRV_DIR)/ntc.c
+$(HOST_FAN): $(TEST_DIR)/test_fanctl.c $(FAN_SRCS) $(APP_DIR)/fanctl.h $(DRV_DIR)/ntc.h $(APP_DIR)/protect.h Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -I$(SRC_DIR) -o $@ tests/host/test_fanctl.c $(FAN_SRCS)
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_fanctl.c $(FAN_SRCS)
 
-STORE_SRCS := tests/host/test_store.c $(SRC_DIR)/store.c $(SRC_DIR)/nv.c
-STORE_DEPS := $(STORE_SRCS) $(SRC_DIR)/store.h $(SRC_DIR)/nv.h $(SRC_DIR)/eeprom.h \
-              $(SRC_DIR)/scpi_battery.h $(SRC_DIR)/battest.h Makefile
+STORE_SRCS := $(TEST_DIR)/test_store.c $(APP_DIR)/store.c $(DRV_DIR)/nv.c
+STORE_DEPS := $(STORE_SRCS) $(APP_DIR)/store.h $(DRV_DIR)/nv.h $(HAL_DIR)/eeprom.h \
+              $(APP_DIR)/scpi_battery.h $(APP_DIR)/battest.h Makefile
 build/host/test_store128: $(STORE_DEPS)
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=128u -I$(SRC_DIR) -o $@ $(STORE_SRCS)
+	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=128u $(INC_FW) -o $@ $(STORE_SRCS)
 build/host/test_store1k: $(STORE_DEPS)
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=1024u -I$(SRC_DIR) -o $@ $(STORE_SRCS)
+	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=1024u $(INC_FW) -o $@ $(STORE_SRCS)
 
-UI_SRCS := $(SRC_DIR)/ui.c $(SRC_DIR)/display_font.c $(SRC_DIR)/protect.c $(BT_SRCS)
-$(HOST_UI): tests/host/test_ui.c $(UI_SRCS) $(HDRS) Makefile
+UI_SRCS := $(APP_DIR)/ui.c $(DRV_DIR)/display_font.c $(APP_DIR)/protect.c $(BT_SRCS)
+$(HOST_UI): $(TEST_DIR)/test_ui.c $(UI_SRCS) $(HDRS) Makefile
 	mkdir -p build/host
-	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=128u -I$(SRC_DIR) -o $@ tests/host/test_ui.c $(UI_SRCS)
+	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=128u $(INC_FW) -o $@ $(TEST_DIR)/test_ui.c $(UI_SRCS)
 
 clean:
 	rm -rf build

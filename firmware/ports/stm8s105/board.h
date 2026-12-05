@@ -1,41 +1,14 @@
 /*
- * Board selection and pin assignments.
+ * STM8S105 port: clock and pin assignments of each board.
  *
- * Build with -DBOARD_ZPB30A1 (target load) or -DBOARD_DISCO (STM8S-DISCOVERY).
- * The Makefile sets this from the BOARD variable.
+ * Private to ports/stm8s105/: the layers above use hal/ only. The board and
+ * MCU selection itself (names, EEPROM size) is in hal/platform.h.
  */
 #ifndef BOARD_H
 #define BOARD_H
 
+#include "platform.h"
 #include "stm8s105.h"
-
-#if defined(BOARD_ZPB30A1)
-#  define BOARD_NAME "ZPB30A1"
-#elif defined(BOARD_DISCO)
-#  define BOARD_NAME "STM8S-DISCOVERY"
-#else
-#  error "Define BOARD_ZPB30A1 or BOARD_DISCO"
-#endif
-
-/*
- * MCU selection (-DMCU_STM8S105 or -DMCU_STM8S005, set by the Makefile).
- * The STM8S005 is the value line of the STM8S105: same core, peripherals,
- * pinout and registers (stm8s105.h covers both), 32 KB flash and 2 KB RAM.
- * It differs in EEPROM size and in endurance (flash: 100 erase cycles
- * instead of 10 000), so code that stores data must use EEPROM_SIZE.
- */
-#if defined(MCU_STM8S105)
-#  define MCU_NAME     "STM8S105"
-#  define EEPROM_SIZE  1024u
-#elif defined(MCU_STM8S005)
-#  define MCU_NAME     "STM8S005"
-#  define EEPROM_SIZE  128u
-#  if defined(BOARD_DISCO)
-#    error "The STM8S-DISCOVERY has an STM8S105C6"
-#  endif
-#else
-#  error "Define MCU_STM8S105 or MCU_STM8S005"
-#endif
 
 #define BIT(n)  (1u << (n))
 
@@ -64,11 +37,6 @@
 #if CLOCK_HSE
 #  error "HSE start-up is not implemented yet"
 #endif
-
-/* ---- Analog ------------------------------------------------------------- */
-
-/* ADC reference: VDDA = 5 V on both boards (Discovery jumper set to 5 V). */
-#define VDDA_MV  5000u
 
 /* ---- Load control (see docs/PINOUTMAP.md) ------------------------------- */
 
@@ -149,23 +117,14 @@
 #define DISP_SDA_A_PIN  BIT(6)
 #define DISP_SDA_B_PIN  BIT(7)
 
-/* ---- Watchdog ----------------------------------------------------------- */
+/* ---- Data EEPROM ------------------------------------------------------- */
 
-/*
- * Independent watchdog, about 1 s (LSI 128 kHz / 256, reload 255). The
- * longest blocking operations (DIAG duty measurement, EEPROM records) take
- * well under that. A watchdog reset leaves the load off like any reset.
- */
-#define watchdog_kick()  (IWDG_KR = IWDG_KEY_REFRESH)
-
-void board_init_safe(void);
-void watchdog_init(void);
-void clock_init(void);
+#define EEPROM_BASE  0x4000u      /* EEPROM_SIZE bytes from here (platform.h) */
 
 /*
  * Estimate the duty cycle of an input pin by sampling its IDR register at
  * pseudo-random intervals. Blocks for about 50 ms. Returns 0..1000 (0.1 %).
- * For diagnostics; drivers wrap it for their own pins.
+ * For diagnostics; the drivers wrap it for their own pins.
  */
 uint16_t board_sample_duty(volatile uint8_t *idr, uint8_t mask);
 

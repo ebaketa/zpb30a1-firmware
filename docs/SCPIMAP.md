@@ -48,7 +48,7 @@ An empty or damaged memory gives `-314`.
 
 ## Battery test (`BATTery`)
 
-Defined in `src/scpi_battery.h`.
+Defined in `firmware/app/scpi_battery.h`.
 
 | Command | Description |
 |---|---|
@@ -78,7 +78,7 @@ the voltage measurement exists (Phase 3), the firmware reads 0 V, so
 ## Diagnostics (`DIAGnostic`)
 
 For driver bring-up and testing only; not part of the user command set.
-Defined in `src/scpi_device.c`.
+Defined in `firmware/app/scpi_device.c`.
 
 | Command | Description |
 |---|---|

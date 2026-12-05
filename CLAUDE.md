@@ -21,7 +21,7 @@ electronic load**. Status: Phase 1 drivers (see `docs/ROADMAP.md`) working on th
   soldered in place of the stock STM8S005K6T6C, which is read-out protected. Keep the
   original chip, because the stock firmware cannot be backed up.
   The build also supports a new STM8S005K6 (`BOARD=zpb30a1_s005`, `MCU_STM8S005`):
-  same registers and pinout, but only 128 B EEPROM (`EEPROM_SIZE` in `board.h`)
+  same registers and pinout, but only 128 B EEPROM (`EEPROM_SIZE` in `firmware/hal/platform.h`)
   and 100 flash erase cycles. Stored data must fit 128 B.
 - **Supply / logic level:** 5 V (VDD = VDDA = 5 V, ADC reference 5 V).
 - **Clock:** external crystal (HSE) on PA1/PA2. Assumed to be 16 MHz until the
@@ -33,10 +33,28 @@ electronic load**. Status: Phase 1 drivers (see `docs/ROADMAP.md`) working on th
   It has an **8 MHz crystal**, which is not used: the STM8S has no PLL, so HSE
   would limit the CPU to 8 MHz. The Discovery runs on HSI 16 MHz.
 - **Clock configuration:** `F_MASTER` and the clock source are set per board in
-  `src/board.h`; UART and timer settings are derived from it.
+  `firmware/ports/stm8s105/board.h`; UART and timer settings are derived from it.
 - **Programmer:** the ST-Link (V1) built into the Discovery, using SWIM (PD1,
   NRST, GND, VDD). On Linux, ST-Link V1 needs `options usb-storage quirks=483:3744:i`
   in `/etc/modprobe.d/`.
+
+## Source layout
+
+Layered like the BTDL firmware; each layer uses only the ones below it.
+
+- `firmware/src/main.c`: entry point, calls `app_init()` / `app_poll()`.
+- `firmware/app/`: application (main loop, UI, protections, battery test,
+  settings, SCPI device commands in `scpi_device.c`).
+- `firmware/protocol/scpi/`: SCPI core, no hardware; reaches the device
+  through the hooks at the end of `scpi.h`.
+- `firmware/drivers/`: device logic on top of the HAL (display, font, NV
+  records, NTC, encoder and button decoding), no registers.
+- `firmware/hal/`: hardware interface, declarations only, no registers.
+  `platform.h` holds the board and MCU selection.
+- `firmware/ports/stm8s105/`: HAL implementation (registers in `stm8s105.h`,
+  pins and clock in `board.h`, ISR prototypes in `isr.h`).
+- `firmware/test/host/`: host tests. They get every include path except the
+  port, so a module that needs registers cannot be host tested by accident.
 
 ## Toolchain decisions
 

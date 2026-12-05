@@ -59,7 +59,7 @@ The SCPI core alone takes about 6 KB, inside the 5–8 KB estimate.
 
 EEPROM: settings, calibration and `*SAV` slots must fit **128 B**, so the
 firmware also runs on an STM8S005K6 (`BOARD=zpb30a1_s005`). The STM8S105K6
-has 1 KB. Layout (`src/store.h`):
+has 1 KB. Layout (`firmware/app/store.h`):
 
 | Offset | Size | Content |
 |---|---|---|
@@ -159,7 +159,7 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    counter and CRC-8, so a power loss during a save keeps the previous copy.
    Host tests (`make test`) simulate a power loss after every byte. Verified
    on the Discovery with `DIAG:EEPROM`, including a power cycle. About 3–6 ms
-   per changed byte. The layout is fixed in `src/store.h` (see the flash
+   per changed byte. The layout is fixed in `firmware/app/store.h` (see the flash
    budget section above).
 7. **Done:** encoder and buttons. All inputs are sampled in the 1 ms TIM4
    interrupt instead of EXTI: the quadrature decoder (transition table,
@@ -254,7 +254,7 @@ called by the firmware):
   after a reset, -314 for an empty memory). The power-on settings are read
   at start-up; writing them is left to the user interface. The meaning of
   the calibration gain and offset is defined in Phase 3.
-- `ui.c`: front panel user interface (controls in `src/ui.h`). Fun1:
+- `ui.c`: front panel user interface (controls in `firmware/app/ui.h`). Fun1:
   measured voltage and set current, digit-wise editing of the current
   (0.1 A / 0.01 A) and the low-voltage alarm (1 V / 0.1 V) with a blinking
   digit, Run toggles the load, the alarm beeps but keeps the load on (as

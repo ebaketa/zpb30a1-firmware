@@ -24,7 +24,7 @@
  * changes; old data then reads as missing and the defaults apply.
  */
 #ifndef EEPROM_SIZE
-#  include "board.h"
+#  include "platform.h"
 #endif
 
 #define STORE_CAL_LEN        16u

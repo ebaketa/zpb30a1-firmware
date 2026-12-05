@@ -6,15 +6,16 @@
  */
 #include "adc.h"
 #include "beep.h"
-#include "board.h"
 #include "display.h"
 #include "eeprom.h"
 #include "fan.h"
 #include "input.h"
 #include "load.h"
 #include "nv.h"
+#include "platform.h"
 #include "scpi.h"
 #include "scpi_battery.h"
+#include "scpi_device.h"
 #include "store.h"
 #include "systick.h"
 #include "uart.h"
@@ -26,7 +27,7 @@
 
 const char scpi_idn[] = "Baketa,ZPB30A1," DEVICE_SERIAL "," FW_VERSION;
 
-uint8_t device_reset_cause;         /* RST_SR at start-up, set by main() */
+uint8_t device_reset_cause;         /* reset flags at start-up, set by app_init() */
 
 void scpi_port_putc(char c)
 {

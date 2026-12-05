@@ -2,7 +2,6 @@
 #define ADC_H
 
 #include <stdint.h>
-#include "stm8s105.h"
 
 /*
  * ADC1 on AIN0..AIN3 (PB0..PB3), see docs/PINOUTMAP.md.
@@ -26,7 +25,5 @@ uint16_t adc_read(uint8_t ch);
 /* Number of results published so far (wraps). */
 uint16_t adc_result_count(void);
 
-/* ISR prototype must be visible in main.c for the vector table. */
-void adc1_isr(void) __interrupt(IRQ_ADC1);
 
 #endif /* ADC_H */

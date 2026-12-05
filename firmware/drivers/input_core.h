@@ -2,6 +2,7 @@
 #define INPUT_CORE_H
 
 #include <stdint.h>
+#include "input.h"     /* BTN_EV_* */
 
 /*
  * Hardware-independent input logic: quadrature decoder and button debounce.
@@ -41,11 +42,7 @@ int8_t qdec_update(qdec_t *q, uint8_t ab);
 #define BUTTON_DEBOUNCE_MS  20u
 #define BUTTON_LONG_MS      1000u
 
-/* Event bits returned by button_update(). */
-#define BTN_EV_PRESS    0x01u   /* debounced press */
-#define BTN_EV_RELEASE  0x02u   /* debounced release */
-#define BTN_EV_SHORT    0x04u   /* released before BUTTON_LONG_MS */
-#define BTN_EV_LONG     0x08u   /* held for BUTTON_LONG_MS (once per press) */
+/* button_update() returns BTN_EV_* bits (hal/input.h). */
 
 typedef struct {
     uint8_t pressed;        /* debounced state */

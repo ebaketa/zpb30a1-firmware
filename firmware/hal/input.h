@@ -2,7 +2,6 @@
 #define INPUT_H
 
 #include <stdint.h>
-#include "input_core.h"
 
 /*
  * Rotary encoder and buttons (pins in board.h).
@@ -16,6 +15,12 @@
 /* Button index, also the event nibble in input_take_events(). */
 #define INPUT_BTN_ENC  0u       /* encoder push button: bits 0..3 */
 #define INPUT_BTN_RUN  1u       /* Run button: bits 4..7 */
+
+/* Event bits of one button (debounced by drivers/input_core.c). */
+#define BTN_EV_PRESS    0x01u   /* debounced press */
+#define BTN_EV_RELEASE  0x02u   /* debounced release */
+#define BTN_EV_SHORT    0x04u   /* released before the long-press time */
+#define BTN_EV_LONG     0x08u   /* held for the long-press time (once per press) */
 
 /* Event bits of one button in the result of input_take_events(). */
 #define INPUT_EV(btn, ev)  ((uint8_t)((ev) << ((btn) * 4u)))

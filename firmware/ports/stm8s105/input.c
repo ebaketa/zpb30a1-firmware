@@ -1,5 +1,6 @@
 #include "board.h"
 #include "input.h"
+#include "input_core.h"
 
 static qdec_t enc;
 static button_t btn[2];

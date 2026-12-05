@@ -2,7 +2,6 @@
 #define UART_H
 
 #include <stdint.h>
-#include "stm8s105.h"
 
 /*
  * UART2 on PD5 (TX) / PD6 (RX), 115200 8N1, baud rate derived from F_MASTER.
@@ -19,8 +18,5 @@ uint8_t uart_getc(char *c);
 /* Number of bytes dropped because the buffer was full or the UART overran. */
 uint8_t uart_rx_dropped(void);
 
-/* ISR prototype must be visible in main.c for the vector table. */
-void uart2_tx_isr(void) __interrupt(IRQ_UART2_TX);
-void uart2_rx_isr(void) __interrupt(IRQ_UART2_RX);
 
 #endif /* UART_H */

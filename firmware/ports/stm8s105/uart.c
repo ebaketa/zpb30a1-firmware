@@ -1,4 +1,5 @@
 #include "board.h"
+#include "isr.h"
 #include "uart.h"
 
 #define BAUDRATE   115200UL

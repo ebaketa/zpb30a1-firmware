@@ -70,3 +70,21 @@ uint16_t board_sample_duty(volatile uint8_t *idr, uint8_t mask)
     }
     return (uint16_t)(((uint32_t)high * 1000u + DUTY_SAMPLES / 2u) / DUTY_SAMPLES);
 }
+
+void interrupts_enable(void)
+{
+    enable_interrupts();
+}
+
+uint8_t board_reset_cause(void)
+{
+    uint8_t cause = RST_SR;
+
+    RST_SR = 0x1F;              /* clear flags (write 1 to clear) */
+    return cause;
+}
+
+void watchdog_kick(void)
+{
+    IWDG_KR = IWDG_KEY_REFRESH;
+}
