@@ -267,9 +267,18 @@ called by the firmware):
   change, at once when leaving the menu. A test started over SCPI shows
   the battery screen in either mode. Battery test limits (time, Ah, Wh)
   are set over SCPI only.
-  Still open: the device glue (calling
-  `bt_update()` every 100 ms and switching the load from `bt_load_on()`)
-  in Phase 3.
+- Device glue in `app.c` (called by the firmware since 2026-12-06):
+  every 10 ms the measurements, protections, fan control, battery test
+  (every 100 ms) and UI input; the display is rendered from the UI every
+  50 ms after a 1 s version splash. Voltages use herm's constants
+  (`drivers/meas.c`), not this unit's, until Phase 2/3. **The load is
+  locked off** (`APP_LOAD_LOCKED`): Run in Fun1 and a battery test start
+  (front panel or SCPI, which gets -221) are refused with `LoC`, because
+  the mA to PWM calibration comes in Phase 3. DIAG commands take over the
+  fan, load or display until `*RST` (see `docs/SCPIMAP.md`). On the
+  Discovery nothing drives the analog inputs, so the 12 V and sensor faults
+  (`Err6`, `Ert`) latch at start-up; a latched fault also keeps
+  `DIAG:LOAD ON` off.
 
 ### Phase 5 – extensions (parked)
 

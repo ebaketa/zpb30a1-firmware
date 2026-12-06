@@ -99,6 +99,8 @@ typedef struct {
 void ui_init(ui_t *u, settings_t *set, bt_t *bt, uint32_t now_ms);
 /* Open the setup menu (power-up with Run held). */
 void ui_open_menu(ui_t *u);
+/* Show `text` on the upper display for UI_MSG_MS (used by the glue too). */
+void ui_message(ui_t *u, const char *text, uint32_t now_ms);
 
 /*
  * One step: `steps` encoder detents and `events` button events since the

@@ -1,0 +1,33 @@
+#include "meas.h"
+
+static uint16_t scale(uint16_t adc, uint16_t t, uint32_t m)
+{
+    if (adc <= t) {
+        return 0;
+    }
+    /* (65472 - t) * m < 2^32 for the constants in meas.h. */
+    return (uint16_t)(((uint32_t)(adc - t) * m) >> 16);
+}
+
+uint16_t meas_load_mv(uint16_t adc)
+{
+    return scale(adc, MEAS_LOAD_T, MEAS_LOAD_M);
+}
+
+uint16_t meas_sense_mv(uint16_t adc)
+{
+    return scale(adc, MEAS_SENSE_T, MEAS_SENSE_M);
+}
+
+uint16_t meas_supply_mv(uint16_t adc)
+{
+    return scale(adc, 0, MEAS_SUPPLY_M);
+}
+
+uint16_t meas_input_mv(uint16_t adc_load, uint16_t adc_sense)
+{
+    if (adc_sense >= MEAS_SENSE_MIN) {
+        return meas_sense_mv(adc_sense);
+    }
+    return meas_load_mv(adc_load);
+}

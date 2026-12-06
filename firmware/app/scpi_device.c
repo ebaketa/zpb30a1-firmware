@@ -28,13 +28,14 @@
 const char scpi_idn[] = "Baketa,ZPB30A1," DEVICE_SERIAL "," FW_VERSION;
 
 uint8_t device_reset_cause;         /* reset flags at start-up, set by app_init() */
+uint8_t device_diag_owner;          /* DEVICE_DIAG_x, cleared by *RST */
 
 void scpi_port_putc(char c)
 {
     uart_putc(c);
 }
 
-/* ---- Input test state (until the user interface exists) ----------------- */
+/* ---- Input test state ---------------------------------------------------- */
 
 /* Encoder position and event counts, shown by DIAG:INPut?. */
 static int16_t diag_position;
@@ -52,21 +53,6 @@ static void diag_input_clear(void)
     }
 }
 
-/*
- * Battery test measurements. There is no calibrated voltage measurement and
- * no load control yet (Phase 3), so the voltage reads 0: BATTery:STARt is
- * always refused and the load is never switched on by the battery test.
- */
-uint16_t battery_port_voltage_mv(void)
-{
-    return 0;                   /* TODO: calibrated sense / load voltage */
-}
-
-uint16_t battery_port_current_ma(void)
-{
-    return 0;                   /* TODO: set point while in regulation */
-}
-
 /* ---- Settings and *SAV / *RCL -------------------------------------------- */
 
 static void eeprom_error(void);
@@ -82,6 +68,19 @@ static void settings_gather(settings_t *s)
     s->brightness = display_get_brightness();
 }
 
+settings_t *device_settings(void)
+{
+    return &live;
+}
+
+uint8_t device_settings_save(void)
+{
+    settings_t s;
+
+    settings_gather(&s);
+    return store_settings_save(&s);
+}
+
 static void settings_apply(const settings_t *s)
 {
     live = *s;
@@ -93,7 +92,7 @@ static void settings_apply(const settings_t *s)
  * *SAV <n>, *RCL <n>: memories 1..store_slots() (2 on the STM8S005,
  * 9 on the STM8S105). *RCL is refused while a battery test runs or is
  * paused, and an empty memory gives -314. The power-on settings record is
- * written by the user interface later; here it is only read at start-up.
+ * read at start-up and written by the user interface.
  */
 static void cmd_sav_rcl(const scpi_params_t *p, uint8_t recall)
 {
@@ -136,34 +135,28 @@ void device_init(void)
     display_lower("---");
 }
 
-/* Called from the main loop: collect encoder steps and button events,
- * click on every detent and beep on button events. */
-void device_poll(void)
+/* Count the encoder steps and button events for DIAG:INPut?. The UI gets
+ * the same steps and events from app_poll(). */
+void device_input(int8_t steps, uint8_t events)
 {
-    int8_t s = input_take_steps();
-    uint8_t ev = input_take_events();
     uint8_t i;
 
-    if (s) {
-        diag_position += s;
-        beep_start(4000u, 2u);
-    }
+    diag_position += steps;
     for (i = 0; i < 2u; i++) {
-        uint8_t e = (uint8_t)(ev >> (i * 4u));
+        uint8_t e = (uint8_t)(events >> (i * 4u));
 
         if (e & BTN_EV_SHORT) {
             diag_count[i * 2u]++;
-            beep_start(2000u, 30u);
         }
         if (e & BTN_EV_LONG) {
             diag_count[i * 2u + 1u]++;
-            beep_start(1000u, 150u);
         }
     }
 }
 
 void scpi_device_reset(void)
 {
+    device_diag_owner = 0;          /* automatic control again */
     load_disable();
     fan_set(0);
     beep_stop();
@@ -222,13 +215,15 @@ static void cmd_adc_count_q(const scpi_params_t *p, uint8_t arg)
     scpi_out_int(adc_result_count());
 }
 
-/* DIAG:FAN <percent>: duty cycle 0..100 % in 0.1 % steps. */
+/* DIAG:FAN <percent>: duty cycle 0..100 % in 0.1 % steps. Takes the fan
+ * from the temperature control until *RST. */
 static void cmd_fan(const scpi_params_t *p, uint8_t arg)
 {
     int32_t v;
 
     (void)arg;
     if (scpi_param_number(&p->p[0], 1, 0, FAN_DUTY_MAX, &v)) {
+        device_diag_owner |= DEVICE_DIAG_FAN;
         fan_set((uint16_t)v);
     }
 }
@@ -244,7 +239,9 @@ static void cmd_fan_q(const scpi_params_t *p, uint8_t arg)
  * DIAG:LOAD:PWM <raw>    set point as raw PWM value 0..LOAD_PWM_TOP
  * DIAG:LOAD:PWM:MEAS?    duty cycle measured on PC1, percent
  * DIAG:LOAD[:STATe] ON|OFF, DIAG:LOAD:REGulation?
- * Bring-up only: no limits and no protections yet.
+ * Bring-up only, no current limits. Setting the PWM or the state takes the
+ * load from the application until *RST; a protection fault still switches
+ * it off.
  */
 static void cmd_load_pwm(const scpi_params_t *p, uint8_t arg)
 {
@@ -252,6 +249,7 @@ static void cmd_load_pwm(const scpi_params_t *p, uint8_t arg)
 
     (void)arg;
     if (scpi_param_number(&p->p[0], 0, 0, LOAD_PWM_TOP, &v)) {
+        device_diag_owner |= DEVICE_DIAG_LOAD;
         load_set_pwm((uint16_t)v);
     }
 }
@@ -278,6 +276,7 @@ static void cmd_load_state(const scpi_params_t *p, uint8_t arg)
     if (!scpi_param_bool(&p->p[0], &on)) {
         return;
     }
+    device_diag_owner |= DEVICE_DIAG_LOAD;
     if (on) {
         load_enable();
     } else {
@@ -410,6 +409,9 @@ static void cmd_input(const scpi_params_t *p, uint8_t what)
  * DIAG:DISPlay:BRIGhtness <1..8>, DIAG:DISPlay:BRIGhtness?
  * DIAG:DISPlay[:STATe] ON|OFF
  * DIAG:DISPlay:ACK?                          bit 0 chip A, bit 1 chip B
+ *
+ * Every command except the queries takes the display from the user
+ * interface until *RST.
  */
 static void cmd_display(const scpi_params_t *p, uint8_t what)
 {
@@ -417,6 +419,9 @@ static void cmd_display(const scpi_params_t *p, uint8_t what)
     int32_t b;
     uint8_t on;
 
+    if (what != 4u && what != 6u) {
+        device_diag_owner |= DEVICE_DIAG_DISPLAY;
+    }
     switch (what) {
     case 0:                                         /* TEXT */
         display_upper(p->p[0].text);

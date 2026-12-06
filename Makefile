@@ -130,9 +130,10 @@ HOST_PROT := build/host/test_protect
 HOST_FAN  := build/host/test_fanctl
 HOST_STORE := build/host/test_store128 build/host/test_store1k
 HOST_UI   := build/host/test_ui
+HOST_MEAS := build/host/test_meas
 HOST_FLAGS := -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined
 
-test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $(HOST_PROT) $(HOST_FAN) $(HOST_STORE) $(HOST_UI)
+test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $(HOST_PROT) $(HOST_FAN) $(HOST_STORE) $(HOST_UI) $(HOST_MEAS)
 	$(HOST_TEST)
 	$(HOST_NV)
 	$(HOST_IN)
@@ -144,6 +145,7 @@ test: $(HOST_TEST) $(HOST_NV) $(HOST_IN) $(HOST_DISP) $(HOST_BT) $(HOST_BSCPI) $
 	build/host/test_store128
 	build/host/test_store1k
 	$(HOST_UI)
+	$(HOST_MEAS)
 
 $(HOST_TEST): $(TEST_DIR)/test_scpi.c $(HOST_SRCS) $(SCPI_DIR)/scpi.h Makefile
 	mkdir -p build/host
@@ -193,6 +195,10 @@ UI_SRCS := $(APP_DIR)/ui.c $(DRV_DIR)/display_font.c $(APP_DIR)/protect.c $(BT_S
 $(HOST_UI): $(TEST_DIR)/test_ui.c $(UI_SRCS) $(HDRS) Makefile
 	mkdir -p build/host
 	$(HOST_CC) $(HOST_FLAGS) -DEEPROM_SIZE=128u $(INC_FW) -o $@ $(TEST_DIR)/test_ui.c $(UI_SRCS)
+
+$(HOST_MEAS): $(TEST_DIR)/test_meas.c $(DRV_DIR)/meas.c $(DRV_DIR)/meas.h Makefile
+	mkdir -p build/host
+	$(HOST_CC) $(HOST_FLAGS) $(INC_FW) -o $@ $(TEST_DIR)/test_meas.c $(DRV_DIR)/meas.c
 
 clean:
 	rm -rf build

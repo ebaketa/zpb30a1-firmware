@@ -74,7 +74,7 @@ static uint8_t running(const ui_t *u)
     return u->load_on || u->bt->state == BT_RUNNING;
 }
 
-static void message(ui_t *u, const char *text, uint32_t now)
+void ui_message(ui_t *u, const char *text, uint32_t now)
 {
     u->msg = text;
     u->msg_until = now + UI_MSG_MS;
@@ -232,7 +232,7 @@ static void run_battery(ui_t *u, uint8_t ev, uint32_t now)
         u->msg = 0;
     } else {
         u->beep = UI_BEEP_ERROR;
-        message(u, "Err2", now);                    /* stock code */
+        ui_message(u, "Err2", now);                 /* stock code */
     }
 }
 

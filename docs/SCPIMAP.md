@@ -80,6 +80,12 @@ the voltage measurement exists (Phase 3), the firmware reads 0 V, so
 For driver bring-up and testing only; not part of the user command set.
 Defined in `firmware/app/scpi_device.c`.
 
+`DIAG:FAN`, `DIAG:LOAD:PWM`, `DIAG:LOAD[:STAT]` and the `DIAG:DISP`
+commands (except the queries) take the fan, the load or the display from
+the application until `*RST`: the temperature control, the load lock and
+the user interface then leave that resource alone. A protection fault still
+switches the load off.
+
 | Command | Description |
 |---|---|
 | `DIAG:UPT?` | Time since start-up in ms |
@@ -91,7 +97,7 @@ Defined in `firmware/app/scpi_device.c`.
 | `DIAG:FAN <%>` / `?` | Fan duty cycle 0–100 % in 0.1 % steps |
 | `DIAG:LOAD:PWM <raw>` / `?` | Raw current set-point PWM value, 0–4096 |
 | `DIAG:LOAD:PWM:MEAS?` | Duty cycle measured on PC1, % |
-| `DIAG:LOAD[:STAT] ON\|OFF` / `?` | Switch the load on or off by hand, **without protections** |
+| `DIAG:LOAD[:STAT] ON\|OFF` / `?` | Switch the load on or off by hand, **without current limits**; a protection fault switches it off |
 | `DIAG:LOAD:REG?` | Load in regulation (PC2) |
 | `DIAG:BEEP [<Hz>[,<ms>]]` | Tone, default 2 kHz for 200 ms; 0 ms = until `DIAG:BEEP:STOP` |
 | `DIAG:BEEP:STOP`, `DIAG:BEEP?` | Stop the tone / is a tone playing |
