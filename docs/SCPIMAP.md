@@ -90,6 +90,7 @@ switches the load off.
 |---|---|
 | `DIAG:UPT?` | Time since start-up in ms |
 | `DIAG:RES:CAUS?` | Cause of the last reset (RST_SR register) |
+| `DIAG:PORT?` | Input levels (IDR) of ports A..G as 7 numbers, to find which pin a signal is on |
 | `DIAG:UART:DROP?` | Number of received bytes dropped |
 | `DIAG:ADC[:RAW]?` | Raw ADC values of the 4 channels (temperature, load voltage, sense, 12 V), 0–65472 |
 | `DIAG:ADC:PIN?` | The same in volts at the MCU pins |

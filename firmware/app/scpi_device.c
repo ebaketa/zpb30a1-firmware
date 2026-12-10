@@ -182,6 +182,21 @@ static void cmd_reset_cause_q(const scpi_params_t *p, uint8_t arg)
     scpi_out_int(device_reset_cause);
 }
 
+/* DIAG:PORT?   input levels of ports A..G, e.g. 6,48,252,... */
+static void cmd_ports_q(const scpi_params_t *p, uint8_t arg)
+{
+    uint8_t i;
+
+    (void)p;
+    (void)arg;
+    for (i = 0; i < BOARD_PORTS; i++) {
+        if (i) {
+            scpi_out_char(',');
+        }
+        scpi_out_int(board_port_read(i));
+    }
+}
+
 static void cmd_rx_dropped_q(const scpi_params_t *p, uint8_t arg)
 {
     (void)p;
@@ -464,6 +479,7 @@ const scpi_command_t scpi_device_commands[] = {
     SCPI_BATTERY_COMMANDS
     { "DIAGnostic:UPTime?",            cmd_uptime_q,      0, 0, 0 },
     { "DIAGnostic:RESet:CAUSe?",       cmd_reset_cause_q, 0, 0, 0 },
+    { "DIAGnostic:PORT?",              cmd_ports_q,       0, 0, 0 },
     { "DIAGnostic:UART:DROPped?",      cmd_rx_dropped_q,  0, 0, 0 },
     { "DIAGnostic:ADC[:RAW]?",         cmd_adc_q,         0, 0, 0 },
     { "DIAGnostic:ADC:PIN?",           cmd_adc_q,         0, 0, 1 },

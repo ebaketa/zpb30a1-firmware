@@ -84,6 +84,20 @@ uint8_t board_reset_cause(void)
     return cause;
 }
 
+uint8_t board_port_read(uint8_t port)
+{
+    switch (port) {
+    case 0: return PA_IDR;
+    case 1: return PB_IDR;
+    case 2: return PC_IDR;
+    case 3: return PD_IDR;
+    case 4: return PE_IDR;
+    case 5: return PF_IDR;
+    case 6: return PG_IDR;
+    default: return 0;
+    }
+}
+
 void watchdog_kick(void)
 {
     IWDG_KR = IWDG_KEY_REFRESH;

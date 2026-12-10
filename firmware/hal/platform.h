@@ -56,6 +56,11 @@ void interrupts_enable(void);
 /* Reset cause flags (RST_SR) of the last reset; the flags are cleared. */
 uint8_t board_reset_cause(void);
 
+/* Input levels (IDR) of GPIO port A..G, port = 0..6; 0 for other values.
+ * For diagnostics, to find which pin a signal is wired to. */
+#define BOARD_PORTS  7u
+uint8_t board_port_read(uint8_t port);
+
 /*
  * Independent watchdog, about 1 s. The longest blocking operations (DIAG
  * duty measurement, EEPROM records) take well under that. A watchdog reset
