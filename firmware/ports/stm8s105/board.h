@@ -62,13 +62,15 @@
 /* ---- User input (see docs/PINOUTMAP.md) --------------------------------- */
 
 /*
- * Encoder A on PB5, B on PB4 (STM8S-DISCOVERY: CN3 pins 5 and 6). These are
- * true open-drain pins without internal pull-ups; the lines need external
- * pull-ups (on the ZPB30A1 still to be verified).
+ * Encoder A on PB5, B on PB4 (STM8S-DISCOVERY: CN3 pins 5 and 6). On the
+ * STM8S105 these pins have internal pull-ups (DS5855 table 5; only the
+ * STM8S103/003 have true open-drain PB4/PB5). The ZPB30A1 has no external
+ * pull-ups on these lines, so the internal ones are switched on.
  * ENC_REVERSE = 1 swaps the direction, so that clockwise counts up.
  */
 #define ENC_IDR        PB_IDR
 #define ENC_DDR        PB_DDR
+#define ENC_CR1        PB_CR1
 #define ENC_CR2        PB_CR2
 #define ENC_A_PIN      BIT(5)
 #define ENC_B_PIN      BIT(4)

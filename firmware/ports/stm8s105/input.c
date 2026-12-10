@@ -20,12 +20,12 @@ static uint8_t read_ab(void)
 void input_init(void)
 {
     /*
-     * PB4/PB5 are true open-drain pins: inputs without pull-up (CR1 has no
-     * effect), so the encoder lines need external pull-ups. No interrupts:
-     * the lines are sampled every 1 ms.
+     * Encoder: inputs with internal pull-up (the ZPB30A1 has no external
+     * ones). No interrupts: the lines are sampled every 1 ms.
      */
     ENC_DDR &= (uint8_t)~(ENC_A_PIN | ENC_B_PIN);
     ENC_CR2 &= (uint8_t)~(ENC_A_PIN | ENC_B_PIN);
+    ENC_CR1 |= ENC_A_PIN | ENC_B_PIN;
 
     /* Buttons: inputs with internal pull-up, active low. */
     BTN_ENC_DDR &= (uint8_t)~BTN_ENC_PIN;
