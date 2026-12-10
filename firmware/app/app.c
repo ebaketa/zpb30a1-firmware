@@ -76,12 +76,8 @@ static uint8_t temp_valid(int16_t t)
 
 static void measure(void)
 {
-    uint16_t adc_load = adc_read(ADC_CH_VLOAD);
-    uint16_t v_load = meas_load_mv(adc_load);
-
-    input_mv = meas_input_mv(adc_load, adc_read(ADC_CH_VSENSE));
-    /* Over-voltage on the higher of both inputs. */
-    pin.v_mv = (v_load > input_mv) ? v_load : input_mv;
+    input_mv = meas_input_mv(adc_read(ADC_CH_VLOAD), adc_read(ADC_CH_VSENSE));
+    pin.v_mv = input_mv;        /* the higher of both inputs */
     pin.i_ma = 0;               /* no calibrated set point yet */
     pin.temp_dc = ntc_temp_dc(adc_read(ADC_CH_TEMP));
     pin.supply_mv = meas_supply_mv(adc_read(ADC_CH_V12));

@@ -20,15 +20,14 @@
 #define MEAS_SENSE_M     36546UL
 #define MEAS_SUPPLY_M    15080UL
 
-/* Sense input below this ADC value: 4-wire sense not connected. */
-#define MEAS_SENSE_MIN   100u
-
 uint16_t meas_load_mv(uint16_t adc);
 uint16_t meas_sense_mv(uint16_t adc);
 uint16_t meas_supply_mv(uint16_t adc);
 
-/* Battery / input voltage: the sense input if connected, else the load
- * terminals. */
+/* Battery / input voltage: the higher of the sense input and the load
+ * terminals, as herm does. An open sense input does not read 0: R17
+ * (510k to 5 V) lifts it to about 1300 counts, which scales to 0 mV, so it
+ * cannot be detected by its raw value. */
 uint16_t meas_input_mv(uint16_t adc_load, uint16_t adc_sense);
 
 #endif /* MEAS_H */

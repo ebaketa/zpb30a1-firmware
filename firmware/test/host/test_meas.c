@@ -44,10 +44,12 @@ int main(void)
     /* 12 V reads about 12 V: 12000 mV / 15080 * 65536 = 52151. */
     CHECK(meas_supply_mv(52151u) >= 11990u && meas_supply_mv(52151u) <= 12000u);
 
-    /* Input voltage: sense when connected, else the load terminals. */
+    /* Input voltage: the higher of sense and load terminals. */
     CHECK(meas_input_mv(20000u, 0) == meas_load_mv(20000u));
-    CHECK(meas_input_mv(20000u, MEAS_SENSE_MIN - 1u) == meas_load_mv(20000u));
+    CHECK(meas_input_mv(9088u, 1280u) == meas_load_mv(9088u));   /* open sense, 5 V */
+    CHECK(meas_load_mv(9088u) > 4000u);
     CHECK(meas_input_mv(20000u, 30000u) == meas_sense_mv(30000u));
+    CHECK(meas_input_mv(30000u, 20000u) == meas_load_mv(30000u));
 
     printf("test_meas: %d checks, %d failures\n", checks, failures);
     return failures != 0;

@@ -26,8 +26,8 @@ uint16_t meas_supply_mv(uint16_t adc)
 
 uint16_t meas_input_mv(uint16_t adc_load, uint16_t adc_sense)
 {
-    if (adc_sense >= MEAS_SENSE_MIN) {
-        return meas_sense_mv(adc_sense);
-    }
-    return meas_load_mv(adc_load);
+    uint16_t load = meas_load_mv(adc_load);
+    uint16_t sense = meas_sense_mv(adc_sense);
+
+    return (sense > load) ? sense : load;
 }
