@@ -247,6 +247,9 @@ static void main_input(ui_t *u, int8_t steps, uint8_t ev, uint32_t now)
         enc = 0;
     }
 
+    if (steps || (enc & BTN_EV_SHORT)) {
+        u->touch_ms = now;
+    }
     if (steps) {
         if (u->bt->state == BT_DONE) {
             u->view = (uint8_t)((u->view + 1u) % 3u);   /* browse results */
@@ -288,12 +291,14 @@ void ui_init(ui_t *u, settings_t *set, bt_t *bt, uint32_t now_ms)
     u->dirty = 0;
     u->dirty_ms = now_ms;
     u->edit_ms = now_ms - UI_BLINK_HOLD_MS;
+    u->touch_ms = now_ms - UI_EDIT_SHOW_MS;
     u->view_ms = now_ms;
     u->alarm_ms = now_ms;
     u->msg_until = now_ms;
     u->msg = 0;
     u->meas.v_mv = 0;
     u->meas.i_ma = 0;
+    u->meas.load_on = 0;
     u->meas.faults = 0;
     u->beep = UI_BEEP_NONE;
     u->clear_faults = 0;
@@ -312,6 +317,12 @@ void ui_update(ui_t *u, int8_t steps, uint8_t events, const ui_meas_t *m,
     uint8_t prev_mode = u->set->mode;
 
     u->meas = *m;
+
+    /* Some time after the last encoder use the cursor goes back to the
+     * current, and nothing blinks. */
+    if (reached(now, u->touch_ms + UI_EDIT_SHOW_MS)) {
+        u->field = UI_F_CUR_COARSE;
+    }
 
     /* Faults: stop everything, announce new ones; a press asks to clear. */
     if (m->faults) {
@@ -404,7 +415,9 @@ void ui_render(const ui_t *u, uint32_t now, uint8_t *seg)
     uint8_t *up = &seg[0];
     uint8_t *lo = &seg[DISPLAY_POS_LOWER];
     uint8_t leds = 0;
-    uint8_t blink_off = ((now / 250u) & 1u) && reached(now, u->edit_ms + UI_BLINK_HOLD_MS);
+    uint8_t blink_off = ((now / 250u) & 1u)
+                        && reached(now, u->edit_ms + UI_BLINK_HOLD_MS)
+                        && !reached(now, u->touch_ms + UI_EDIT_SHOW_MS);
     uint8_t slow_off = (now / 500u) & 1u;
     uint8_t n_int;
     uint8_t f = u->field;
@@ -445,7 +458,10 @@ void ui_render(const ui_t *u, uint32_t now, uint8_t *seg)
     {
         uint16_t i = bat ? u->bt->cfg.current_ma : u->set->load_ma;
 
-        if (running(u) && u->meas.i_ma && u->meas.i_ma < i) {
+        if (u->meas.load_on) {
+            i = u->meas.i_ma;                       /* current in use */
+            blink_off = 0;                          /* nothing to edit here */
+        } else if (running(u) && u->meas.i_ma && u->meas.i_ma < i) {
             i = u->meas.i_ma;                       /* power limit active */
         }
         n_int = put_value(lo, DISPLAY_LOWER_DIGITS, i, 3);

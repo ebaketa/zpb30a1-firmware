@@ -55,6 +55,8 @@
 #define UI_VIEW_MS          2000u   /* Fun2: V / Ah / Wh rotation */
 #define UI_ALARM_MS         1000u   /* alarm beep period */
 #define UI_BLINK_HOLD_MS    1000u   /* no digit blink right after an edit */
+#define UI_EDIT_SHOW_MS     5000u   /* after the last encoder use: no blink,
+                                       field back to 0.1 A */
 
 /* Limits of the front panel settings. */
 #define UI_CURRENT_MIN_MA   100u
@@ -66,6 +68,7 @@
 typedef struct {
     uint16_t v_mv;          /* measured input voltage */
     uint16_t i_ma;          /* actual current (0 with the load off) */
+    uint8_t load_on;        /* the load is switched on (also by DIAG:LOAD) */
     uint8_t faults;         /* latched protection faults (protect.h) */
 } ui_meas_t;
 
@@ -84,6 +87,7 @@ typedef struct {
     uint8_t dirty;          /* settings changed, not saved yet */
     uint32_t dirty_ms;
     uint32_t edit_ms;
+    uint32_t touch_ms;      /* last encoder turn or press */
     uint32_t view_ms;
     uint32_t alarm_ms;
     uint32_t msg_until;

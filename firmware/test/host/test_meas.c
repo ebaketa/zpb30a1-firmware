@@ -51,6 +51,14 @@ int main(void)
     CHECK(meas_input_mv(20000u, 30000u) == meas_sense_mv(30000u));
     CHECK(meas_input_mv(30000u, 20000u) == meas_load_mv(30000u));
 
+    /* Load current from the PWM (provisional line of the first load test). */
+    CHECK(meas_current_ma(0) == 0);
+    CHECK(meas_current_ma(1) == 0);                 /* below the offset */
+    CHECK(meas_current_ma(10) == 26);               /* measured 27 - 1 mA */
+    CHECK(meas_current_ma(30) == 88);               /* measured 89 - 1 mA */
+    CHECK(meas_current_ma(83) == 251);              /* measured 253 - 1 mA */
+    CHECK(meas_current_ma(4096u) > 12000u);
+
     printf("test_meas: %d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

@@ -20,6 +20,20 @@
 #define MEAS_SENSE_M     36546UL
 #define MEAS_SUPPLY_M    15080UL
 
+/*
+ * Load current from the PWM set point. The MCU does not see the shunt (R6):
+ * the op-amp regulates in hardware, and PC2 only tells whether it keeps the
+ * set current. Provisional line from the first load test on the ZPB30A1
+ * (2026-12-10, 5 V, PWM 2..30, docs/ROADMAP.md) until the calibration of
+ * Phase 3:
+ *
+ *     mA = max(pwm * 3081 - 4850, 0) / 1000     (rounded)
+ */
+#define MEAS_ISET_UA_PER_COUNT  3081UL
+#define MEAS_ISET_OFFSET_UA     4850UL
+
+uint16_t meas_current_ma(uint16_t pwm);
+
 uint16_t meas_load_mv(uint16_t adc);
 uint16_t meas_sense_mv(uint16_t adc);
 uint16_t meas_supply_mv(uint16_t adc);

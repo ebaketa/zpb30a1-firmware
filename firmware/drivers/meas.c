@@ -9,6 +9,16 @@ static uint16_t scale(uint16_t adc, uint16_t t, uint32_t m)
     return (uint16_t)(((uint32_t)(adc - t) * m) >> 16);
 }
 
+uint16_t meas_current_ma(uint16_t pwm)
+{
+    uint32_t ua = (uint32_t)pwm * MEAS_ISET_UA_PER_COUNT;
+
+    if (ua <= MEAS_ISET_OFFSET_UA) {
+        return 0;
+    }
+    return (uint16_t)((ua - MEAS_ISET_OFFSET_UA + 500u) / 1000u);
+}
+
 uint16_t meas_load_mv(uint16_t adc)
 {
     return scale(adc, MEAS_LOAD_T, MEAS_LOAD_M);

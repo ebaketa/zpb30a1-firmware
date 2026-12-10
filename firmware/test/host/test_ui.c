@@ -43,6 +43,7 @@ static void setup(void)
     bt.cfg.cutoff_mv = 3000;
     meas.v_mv = 12340;
     meas.i_ma = 0;
+    meas.load_on = 0;
     meas.faults = 0;
     now = 100000;
     ui_init(&ui, &set, &bt, now);
@@ -123,6 +124,33 @@ static void test_fun1(void)
     setup();
     step(0, 0);
     CHECK(screen_is("12.34", "1.00", DISPLAY_LED_V | DISPLAY_LED_A));
+
+    /* Load switched on outside the UI (DIAG:LOAD): the current in use is
+     * shown instead of the set value, and again the set value when off. */
+    meas.load_on = 1;
+    meas.i_ma = 253;
+    step(0, 0);
+    CHECK(screen_is("12.34", "0.25", DISPLAY_LED_V | DISPLAY_LED_A));
+    meas.load_on = 0;
+    meas.i_ma = 0;
+    step(0, 0);
+    CHECK(screen_is("12.34", "1.00", DISPLAY_LED_V | DISPLAY_LED_A));
+
+    /* Nothing blinks at rest; a press shows the cursor for a while, never
+     * on the current while the load is on, and the field returns to 0.1 A. */
+    CHECK(!blinks(DISPLAY_POS_LOWER + 1u));
+    step(0, ENC(BTN_EV_SHORT));                     /* -> 0.01 A */
+    wait(UI_BLINK_HOLD_MS);
+    CHECK(blinks(DISPLAY_POS_LOWER + 2u));
+    meas.load_on = 1;
+    meas.i_ma = 253;
+    step(0, 0);
+    CHECK(!blinks(DISPLAY_POS_LOWER + 2u));
+    meas.load_on = 0;
+    meas.i_ma = 0;
+    wait(UI_EDIT_SHOW_MS);
+    CHECK(ui.field == UI_F_CUR_COARSE);
+    CHECK(!blinks(DISPLAY_POS_LOWER + 1u) && !blinks(DISPLAY_POS_LOWER + 2u));
 
     /* Current: 0.1 A steps, then 0.01 A, clamped. */
     step(3, 0);

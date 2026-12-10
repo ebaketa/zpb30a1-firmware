@@ -64,7 +64,7 @@ uint16_t battery_port_voltage_mv(void)
 
 uint16_t battery_port_current_ma(void)
 {
-    return 0;                   /* the load is locked off */
+    return pin.i_ma;            /* 0 with the load off */
 }
 
 /* ---- Control ------------------------------------------------------------ */
@@ -78,10 +78,12 @@ static void measure(void)
 {
     input_mv = meas_input_mv(adc_read(ADC_CH_VLOAD), adc_read(ADC_CH_VSENSE));
     pin.v_mv = input_mv;        /* the higher of both inputs */
-    pin.i_ma = 0;               /* no calibrated set point yet */
     pin.temp_dc = ntc_temp_dc(adc_read(ADC_CH_TEMP));
     pin.supply_mv = meas_supply_mv(adc_read(ADC_CH_V12));
     pin.load_on = load_is_enabled();
+    /* Set current from the PWM (provisional line in meas.h); this also
+     * arms the over-power and the "current not reached" protections. */
+    pin.i_ma = pin.load_on ? meas_current_ma(load_get_pwm()) : 0;
     pin.in_regulation = load_in_regulation();
 }
 
@@ -185,7 +187,8 @@ static void control(uint32_t now)
     }
 
     m.v_mv = input_mv;
-    m.i_ma = 0;
+    m.i_ma = pin.i_ma;
+    m.load_on = pin.load_on;
     m.faults = faults;
     ui_update(&ui, steps, events, &m, now);
     load_control(now);
