@@ -110,7 +110,7 @@ Temperature thresholds used by herm (not stock values): fan low at 40 °C, full 
 External crystal (HSE) on PA1/PA2. Both firmwares switch to HSE at start-up;
 dev26th assumes 16 MHz.
 
-### Programming (SWIM, ST-Link V1 on the STM8S-DISCOVERY or any ST-Link V2)
+### Programming (SWIM, ST-Link V1 of the STM8S-DISCOVERY or an ST-Link V2)
 
 | ST-Link | MCU |
 |---|---|
@@ -119,6 +119,30 @@ dev26th assumes 16 MHz.
 | GND | VSS |
 | NRST | NRST (pin 1) |
 
+The programming header photo in dev26th (`docs/2.jpg`) and herm
+(`images/stlink.jpg`), with hand-written labels GND, RST, SWIM, +5V, shows a
+different PCB (marked `TX6880DH`). It does not match the `87444G_P27-6`
+board; find the SWIM pads on this board by tracing from MCU pins 1, 4, 6
+and 26.
+
+Findings on the `87444G_P27-6` board (2026-12-10):
+
+- The board is programmed with the ST-Link V1 broken off the Discovery
+  (UM0817, figure 8). Its CN7 is 1 VDD, 2 SWIM, 3 GND, 4 NRST. After the
+  break, the SWIM pull-up (R12, 680 Ω) and the target voltage divider are
+  fed only through CN7 pin 1, so pin 1 must go to the board's +5 V.
+- A cheap ST-Link V2 clone never connected (`SWIM error 0x04`), also
+  without NRST.
+- **PD1 (SWIM) is pulled low on this board.** The MCU only starts while
+  the SWIM line of the ST-Link (680 Ω to +5 V) is connected; NRST and GND
+  of the ST-Link are not needed. The cause is not found yet (a solder
+  bridge to pin 25 or 27 is suspected). Fix: remove the cause, or add
+  about 1 kΩ from pin 26 to +5 V.
+- stm8flash with the ST-Link V1 can report `OK` on a read when the target
+  does not answer (it returns a stale buffer). A read is real only if the
+  option bytes at 0x4800 show `00 00 ff 00 ff ...`; verify a flash by
+  reading it back.
+
 ## Open questions / to verify on the board
 
 - **PD7:** herm configures it as the TLI interrupt input with pull-up;
@@ -126,8 +150,9 @@ dev26th assumes 16 MHz.
   meter whether PD7 is connected to header pin L before driving it as an output.
 - **PD2:** confirm it goes to header pin F.
 - **PD3 "Voltage OK":** find out what drives it (comparator? supply monitor?).
-- **PB4/PB5:** true open-drain I²C pins on STM8S105 without internal pull-up –
-  check for external pull-ups on the encoder lines.
+- **PB4/PB5:** answered 2026-12-10: no external pull-ups on the encoder
+  lines (both read 0 with the internal pull-ups off). The STM8S105 has
+  internal pull-ups on these pins (DS5855 table 5), as dev26th and herm use.
 - **Crystal frequency:** read the marking on the crystal.
 - **Divider ratios and NTC type:** measure resistor values to get exact ADC scaling.
 - **Package pin numbers:** cross-check this table with the STM8S105 datasheet.

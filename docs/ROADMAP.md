@@ -194,6 +194,16 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    an external board (UM0817, section 2.2.2), or a separate ST-Link is used.
    Verify the display driver (`DIAG:DISPlay`), then the inputs on the real
    encoder and Run button (direction, `ENC_REVERSE`).
+   **Done 2026-12-10** with the ST-Link V1 broken off the Discovery (see
+   PINOUTMAP.md, programming). Verified: UART, both TM1650 (`ACK?` = 3),
+   digit order, decimal point, LEDs V (0x01) and A (0x08), encoder button
+   and Run, encoder with the internal pull-ups on PB4/PB5 (the board has no
+   external ones) and `ENC_REVERSE` = 0, ADC (12 V reads about 12.06 V,
+   NTC about 26 degC with herm's constants). `DIAG:PORT?` added to find
+   pins. Open: PD1 is pulled low, so the MCU only starts with the ST-Link
+   SWIM line attached; the middle digit of the lower display is sometimes
+   dark (solder joint suspected); the buzzer was damaged while soldering
+   and is not verified.
 3. Switch the clock to HSE. First build on the board only measures and displays;
    the load stays off.
 4. Check the PWM path: measure the op-amp reference voltage with the load off.
@@ -287,6 +297,6 @@ finished.
 
 ## Open questions
 
-- The STM8S105K6T6C for the ZPB30A1 has not arrived yet (2026-12-03).
-  Phase 2 starts when it is soldered. There is no TM1650 module for the
-  Discovery, so the display driver is tested on the ZPB30A1.
+- PD1 (SWIM) is pulled low on the ZPB30A1, so the MCU does not start
+  without the ST-Link SWIM line attached (2026-12-10). Find the cause or
+  add a pull-up (PINOUTMAP.md).

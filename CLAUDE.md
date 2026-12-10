@@ -34,9 +34,11 @@ electronic load**. Status: Phase 1 drivers (see `docs/ROADMAP.md`) working on th
   would limit the CPU to 8 MHz. The Discovery runs on HSI 16 MHz.
 - **Clock configuration:** `F_MASTER` and the clock source are set per board in
   `firmware/ports/stm8s105/board.h`; UART and timer settings are derived from it.
-- **Programmer:** the ST-Link (V1) built into the Discovery, using SWIM (PD1,
-  NRST, GND, VDD). On Linux, ST-Link V1 needs `options usb-storage quirks=483:3744:i`
-  in `/etc/modprobe.d/`.
+- **Programmer:** the ST-Link (V1) of the Discovery, broken off the board,
+  using SWIM (CN7: 1 VDD, 2 SWIM, 3 GND, 4 NRST). CN7 pin 1 must get the
+  target's +5 V; the Discovery MCU part now needs external 5 V. A cheap
+  ST-Link V2 clone does not work on the ZPB30A1. On Linux, ST-Link V1 needs
+  `options usb-storage quirks=483:3744:i` in `/etc/modprobe.d/`.
 
 ## Source layout
 
@@ -79,7 +81,8 @@ Layered like the BTDL firmware; each layer uses only the ones below it.
 - Never drive **PD7** as an output until it is verified on the board. The two
   reference firmwares disagree on PD7: herm uses it as the TLI input, and dev26th
   drives it high to power a UART adapter.
-- PB4/PB5 are true open-drain pins without internal pull-ups.
+- PB4/PB5 have internal pull-ups on the STM8S105 (true open-drain only on the
+  STM8S103/003). The ZPB30A1 has no external pull-ups on the encoder lines.
 - The stock firmware resumes running after a power loss. Do not copy that blindly:
   starting with the load switched on is unsafe.
 
@@ -103,7 +106,8 @@ PWM, buzzer, EEPROM / NV records, encoder and buttons. The TM1650 display
 driver and the IWDG watchdog are written but the display is not verified yet
 (no TM1650 on the Discovery).
 
-1. Waiting for the STM8S105K6T6C (not arrived as of 2026-12-03).
-2. Bring-up on the ZPB30A1 (Phase 2): programming (Discovery ST-Link needs
-   SB1/SB2 removed, or a separate ST-Link), verify the display and the
-   inputs, open questions in `docs/PINOUTMAP.md`, then switch the clock to HSE.
+1. The STM8S105K6T6C is on the ZPB30A1 and programmed (2026-12-10): UART,
+   display, buttons, encoder and ADC verified. PD1 (SWIM) is pulled low on
+   the board, so the MCU only starts with the ST-Link SWIM line attached.
+2. Rest of Phase 2: fix PD1, remaining open questions in
+   `docs/PINOUTMAP.md`, then switch the clock to HSE.

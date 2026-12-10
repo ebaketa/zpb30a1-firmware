@@ -15,6 +15,8 @@
 #   make test            build and run the host tests (gcc)
 #   make clean           remove all build output
 #
+#   PROGRAMMER=stlinkv2  stm8flash programmer (default stlink: the Discovery's
+#                        ST-Link V1, also when broken off the board)
 #   DEVICE_SERIAL=001    serial number reported by *IDN? (default 000)
 #
 # The stock STM8S005K6 is read-out protected; stm8flash cannot write it until
