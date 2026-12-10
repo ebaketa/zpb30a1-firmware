@@ -208,6 +208,17 @@ low-frequency dynamic mode (continuous, pulsed, toggled).
    the load stays off.
 4. Check the PWM path: measure the op-amp reference voltage with the load off.
 5. First load-on test: current-limited lab supply, low current.
+   **Done 2026-12-10 for low currents** (covers step 4 as well): 5 V from
+   the lab supply (RND 320-KA3005P, 100 mA limit), load forced on with
+   `DIAG:LOAD ON`, `DIAG:LOAD:PWM` 0..30 in steps of 1, current read from
+   the supply over USB (1 mA resolution). The input circuit takes about
+   1 mA with the load off. Result: about 3.08 mA per PWM count, linear
+   within 1.2 mA from 2 to 30 counts; the load starts to conduct at about
+   1.6 counts (op-amp offset). Extrapolated: full scale about 12.6 A,
+   10 A at about 3250 counts. PC2 stayed high, the voltage did not drop.
+   Not a calibration yet: higher currents need a higher supply limit, and
+   PD1 must be fixed first. The input voltage reads 4.957 V for 5.00 V
+   with herm's constants.
 
 ### Phase 3 – load core
 
